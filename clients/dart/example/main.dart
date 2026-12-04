@@ -43,7 +43,14 @@ Future<void> main() async {
 
   if (await client.shouldAskCrashQuestion()) {
     stdout.writeln(client.strings.askOnceQuestion);
-    await client.setCrashChoice(CrashChoice.always);
+    stdout.writeln(client.strings.askOnceDetail);
+    stdout.writeln(client.strings.askOnceYes);
+    stdout.writeln(client.strings.askOnceNo);
+    stdout.write('Type y for yes, or anything else for no: ');
+    final answer = stdin.readLineSync()?.trim().toLowerCase();
+    final agreed = answer == 'y' || answer == 'yes';
+    final choice = agreed ? CrashChoice.always : CrashChoice.never;
+    await client.setCrashChoice(choice);
   }
 
   var sheet = await client.openSheet();
@@ -53,7 +60,11 @@ Future<void> main() async {
   sheet = sheet.withNote('The lesson list is hard to read in the dark.');
 
   if (sheet.canSend) {
-    await client.submit(sheet);
+    try {
+      await client.submit(sheet);
+    } on SaveFailedException catch (error) {
+      stdout.writeln(error.message);
+    }
     await client.drain(DrainTrigger.afterSend);
   }
 

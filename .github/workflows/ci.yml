@@ -57,3 +57,6 @@ jobs:
 
       - name: Test
         run: dart test
+
+      - name: Run the example
+        run: dart run example/main.dart < /dev/null
