@@ -1,0 +1,227 @@
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+from urllib.parse import quote
+
+from model import ISSUE_PATH, PROTOCOL_PATH, ROOT, load_json
+
+VECTORS = ROOT / "contract" / "conformance" / "vectors"
+GENERATED_MODELS = ROOT / "server" / "app" / "generated" / "models_generated.py"
+
+PROTOCOL = load_json(PROTOCOL_PATH)
+ISSUE = load_json(ISSUE_PATH)
+ASCII_WHITESPACE = " \t\r\n\f\v"
+URL_SAFE = "!*'()"
+PLACEHOLDER = re.compile(r"\{([A-Za-z0-9_]+)\}")
+KEY_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+
+
+def canonical_json(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def trim_ascii(text):
+    return text.strip(ASCII_WHITESPACE)
+
+
+def trim_ascii_end(text):
+    return text.rstrip(ASCII_WHITESPACE)
+
+
+def fill(template, values):
+    return PLACEHOLDER.sub(lambda match: values.get(match.group(1), match.group(0)), template)
+
+
+def title_from_note(note):
+    for line in re.split(r"\r\n|\r|\n", note):
+        collapsed = trim_ascii(re.sub(r"[ \t\f\v]+", " ", line))
+        if collapsed:
+            return fit_title(collapsed)
+    return ISSUE["titleFallback"]
+
+
+def fit_title(text):
+    limit = ISSUE["titleMaxLength"]
+    ellipsis = ISSUE["ellipsis"]
+    if len(text) <= limit:
+        return text
+    return trim_ascii_end(text[: limit - len(ellipsis)]) + ellipsis
+
+
+def item_label(item):
+    if not item:
+        return None
+    return item.get("title") or item.get("id") or None
+
+
+def facts_line(public):
+    values = {
+        "app": public["app"],
+        "appVersion": public["appVersion"],
+        "platform": public["platform"],
+    }
+    line = fill(ISSUE["facts"], values)
+    label = item_label(public.get("item"))
+    if label:
+        line += fill(ISSUE["factsItem"], {"item": label})
+    return line
+
+
+def issue_body(public, ref):
+    values = {"note": trim_ascii(public["note"]), "facts": facts_line(public)}
+    if ref is None:
+        return fill(ISSUE["bodyWithoutReference"], values)
+    values["reference"] = fill(ISSUE["reference"], {"ref": ref})
+    return fill(ISSUE["bodyWithReference"], values)
+
+
+def github_url(repo, public, max_length):
+    base = fill(PROTOCOL["github"]["newIssueUrl"], {"repo": repo})
+    title = title_from_note(public["note"])
+    note = trim_ascii(public["note"])
+
+    def url_for(text):
+        body = issue_body(dict(public, note=text), None)
+        github = PROTOCOL["github"]
+        return (
+            f"{base}?{github['titleParam']}={quote(title, safe=URL_SAFE)}"
+            f"&{github['bodyParam']}={quote(body, safe=URL_SAFE)}"
+        )
+
+    full = url_for(note)
+    if len(full) <= max_length:
+        return full
+
+    def cut(count):
+        return trim_ascii_end(note[:count]) + ISSUE["ellipsis"]
+
+    low, high = 0, len(note)
+    while low < high:
+        middle = (low + high + 1) // 2
+        if len(url_for(cut(middle))) <= max_length:
+            low = middle
+        else:
+            high = middle - 1
+    return url_for(cut(low))
+
+
+def timeout_seconds(size):
+    timeout = PROTOCOL["timeout"]
+    seconds = timeout["baseSeconds"] + -(-size // timeout["bytesPerSecond"])
+    return max(timeout["minSeconds"], min(timeout["maxSeconds"], seconds))
+
+
+def backoff_seconds(attempts):
+    retry = PROTOCOL["retry"]
+    exponent = max(0, min(attempts - 1, 20))
+    return min(retry["backoffMaxSeconds"], retry["backoffBaseSeconds"] * (1 << exponent))
+
+
+def screenshot_key(parent, number):
+    return f"{parent}{PROTOCOL['idempotencyKey']['screenshotSuffix']}{number}"
+
+
+def diagnostics_key(parent):
+    return f"{parent}{PROTOCOL['idempotencyKey']['diagnosticsSuffix']}"
+
+
+def json_object(text):
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def classify(status, body):
+    parsed = json_object(body)
+    never_final = PROTOCOL["refusal"]["neverFinalStatuses"]
+    if 200 <= status < 300:
+        identifier = parsed.get(PROTOCOL["accepted"]["idField"]) if parsed else None
+        if isinstance(identifier, str) and identifier:
+            duplicate = parsed.get(PROTOCOL["accepted"]["duplicateField"]) is True
+            return {"outcome": "accepted", "reportId": identifier, "duplicate": duplicate}
+        return {"outcome": "notYet", "reason": "unrecognised"}
+    if 300 <= status < 400:
+        return {"outcome": "notYet", "reason": "redirect"}
+    if status >= 500:
+        return {"outcome": "notYet", "reason": "serverError"}
+    if status in never_final:
+        return {"outcome": "notYet", "reason": "notFound" if status == 404 else "rateLimited"}
+    if 400 <= status < 500:
+        reason = parsed.get(PROTOCOL["refusal"]["field"]) if parsed else None
+        if isinstance(reason, str):
+            return {"outcome": "refused", "status": status, "reason": reason}
+        return {"outcome": "notYet", "reason": "unrecognised"}
+    return {"outcome": "notYet", "reason": "unrecognised"}
+
+
+def load_generated_models():
+    spec = importlib.util.spec_from_file_location("audimus_models_generated", GENERATED_MODELS)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def vectors(name):
+    return json.loads((VECTORS / name).read_text(encoding="utf-8"))
+
+
+def check_vectors():
+    failures = []
+
+    def expect(label, actual, wanted):
+        if actual != wanted:
+            failures.append(f"{label}: expected {wanted!r}, got {actual!r}")
+
+    models = load_generated_models()
+    envelope = vectors("envelope.json")
+    for case in envelope["reports"]:
+        actual = canonical_json(models.Report.from_dict(case["input"]).to_dict())
+        expect("envelope report " + case["name"], actual, case["canonical"])
+    for case in envelope["attachments"]:
+        actual = canonical_json(models.AttachmentUpload.from_dict(case["input"]).to_dict())
+        expect("envelope attachment " + case["name"], actual, case["canonical"])
+    for case in envelope["requests"]:
+        headers = {
+            PROTOCOL["headers"]["contentType"]: PROTOCOL["mediaTypes"]["json"],
+            PROTOCOL["headers"]["idempotencyKey"]: case["key"],
+        }
+        expect("envelope request " + case["name"], headers, case["headers"])
+
+    for case in vectors("title.json")["cases"]:
+        expect("title " + case["name"], title_from_note(case["note"]), case["title"])
+
+    keys = vectors("keys.json")
+    for key in keys["valid"]:
+        expect("valid key " + key, bool(KEY_PATTERN.fullmatch(key)), True)
+    for key in keys["invalid"]:
+        expect("invalid key " + repr(key), bool(KEY_PATTERN.fullmatch(key)), False)
+    for case in keys["derived"]:
+        if "screenshot" in case:
+            actual = screenshot_key(case["parent"], case["screenshot"])
+        else:
+            actual = diagnostics_key(case["parent"])
+        expect("derived key " + case["name"], actual, case["key"])
+
+    for case in vectors("issue.json")["cases"]:
+        expect("issue title " + case["name"], title_from_note(case["public"]["note"]), case["title"])
+        expect("issue body " + case["name"], issue_body(case["public"], case["ref"]), case["body"])
+
+    for case in vectors("github_url.json")["cases"]:
+        limit = case.get("maxUrlLength", PROTOCOL["github"]["maxUrlLength"])
+        expect("github url " + case["name"], github_url(case["repo"], case["public"], limit), case["url"])
+
+    for case in vectors("classification.json")["cases"]:
+        expect("classification " + case["name"], classify(case["status"], case["body"]), case["expect"])
+
+    budget = vectors("budget.json")
+    for case in budget["timeouts"]:
+        expect(f"timeout for {case['bytes']} bytes", timeout_seconds(case["bytes"]), case["seconds"])
+    for case in budget["backoff"]:
+        expect(f"backoff after {case['attempts']} attempts", backoff_seconds(case["attempts"]), case["seconds"])
+
+    return failures

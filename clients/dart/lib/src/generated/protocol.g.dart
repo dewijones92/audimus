@@ -1,0 +1,56 @@
+// dart format off
+
+abstract final class Protocol {
+  static const int version = 1;
+  static const String headersIdempotencyKey = 'Idempotency-Key';
+  static const String headersContentType = 'Content-Type';
+  static const String headersContentEncoding = 'Content-Encoding';
+  static const String headersRetryAfter = 'Retry-After';
+  static const String mediaTypesJson = 'application/json';
+  static const String encodingsGzip = 'gzip';
+  static const String pathsReports = '/v1/reports';
+  static const String pathsAttachments = '/v1/attachments';
+  static const String pathsReportStatus = '/v1/reports/{id}/status';
+  static const String idempotencyKeyPrefix = 'ak_';
+  static const int idempotencyKeyRandomLength = 26;
+  static const String idempotencyKeyAlphabet = '0123456789abcdefghjkmnpqrstvwxyz';
+  static const String idempotencyKeyScreenshotSuffix = '.s';
+  static const String idempotencyKeyDiagnosticsSuffix = '.d';
+  static const String acceptedIdField = 'id';
+  static const String acceptedDuplicateField = 'duplicate';
+  static const String refusalField = 'refused';
+  static const List<int> refusalNeverFinalStatuses = [404, 408, 425, 429];
+  static const int retryBackoffBaseSeconds = 30;
+  static const int retryBackoffMaxSeconds = 21600;
+  static const int retryStopAfterConsecutiveFailures = 2;
+  static const int retryPassBudgetSeconds = 480;
+  static const int timeoutBaseSeconds = 30;
+  static const int timeoutBytesPerSecond = 4096;
+  static const int timeoutMinSeconds = 45;
+  static const int timeoutMaxSeconds = 360;
+  static const String storageOutboxPrefix = 'audimus.outbox.';
+  static const String storageReceipts = 'audimus.receipts';
+  static const String storageDiagnosticsChoice = 'audimus.prefs.diagnostics';
+  static const String storageCrashChoice = 'audimus.prefs.crashChoice';
+  static const int storageReceiptsKeep = 200;
+  static const String githubNewIssueUrl = 'https://github.com/{repo}/issues/new';
+  static const String githubTitleParam = 'title';
+  static const String githubBodyParam = 'body';
+  static const int githubMaxUrlLength = 7500;
+  static const int logCapacity = 400;
+  static const int logMaxLineLength = 300;
+  static const int logMergeWindow = 8;
+}
+
+abstract final class IssueTemplate {
+  static const int version = 1;
+  static const String ellipsis = '…';
+  static const int titleMaxLength = 80;
+  static const String titleFallback = 'Feedback from the app';
+  static const String facts = '{app} {appVersion} · {platform}';
+  static const String factsItem = ' · {item}';
+  static const String reference = '🔖 {ref}';
+  static const String referencePattern = '^fb_[0-9A-Z]{6,12}\$';
+  static const String bodyWithReference = '{note}\n\n{facts}\n\n{reference}';
+  static const String bodyWithoutReference = '{note}\n\n{facts}';
+}
