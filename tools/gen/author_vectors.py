@@ -1,0 +1,384 @@
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import reference as ref
+
+OUT = HERE.parent.parent / "contract" / "conformance" / "vectors"
+models = ref.load_generated_models()
+
+KEY = "ak_0123456789abcdefghjkmnpqrs"
+KEY2 = "ak_7k2m9q4x8d3a0123456789abcd"
+
+
+def write(name, data):
+    (OUT / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+minimal = {
+    "idempotencyKey": KEY,
+    "app": "example-app",
+    "appVersion": "1.2.3",
+    "platform": "android",
+    "kind": "feedback",
+    "reportedAt": "2026-12-04T10:00:00Z",
+    "note": "Love the new lessons \U0001F389",
+    "consent": {"diagnostics": False, "screenshot": False},
+}
+full = {
+    "schemaVersion": 1,
+    "idempotencyKey": KEY2,
+    "app": "example-app",
+    "appVersion": "2.0.0",
+    "build": "204",
+    "platform": "web",
+    "osVersion": "Safari 19",
+    "installId": "inst_abc123",
+    "kind": "crash",
+    "automatic": False,
+    "entryPoint": "item",
+    "reportedAt": "2026-12-04T11:30:15Z",
+    "note": 'Line one\nLine "two" with a backslash \\ and a tab\t.',
+    "email": "person@example.com",
+    "item": {"kind": "piece", "id": "p-42", "title": "Gran Vals", "futureItemField": 7},
+    "exception": "RangeError",
+    "stackTrace": "RangeError (index): Invalid value\n#0 main (file:///app/main.dart:10:3)\u0001",
+    "consent": {"diagnostics": True, "screenshot": False},
+    "keepPrivate": True,
+    "trustedDevice": True,
+    "diagnostics": {"z": 1, "a": {"nested": [1, 2, None]}},
+    "futureTopLevel": {"b": 2, "a": 1},
+}
+unknown_values = {
+    "idempotencyKey": KEY,
+    "app": "example-app",
+    "appVersion": "1.0.0",
+    "platform": "smartfridge",
+    "kind": "feedback",
+    "entryPoint": "somewhere-new",
+    "reportedAt": "2026-12-04T10:00:00Z",
+    "consent": {"diagnostics": False, "screenshot": False},
+}
+with_inline_screenshot = {
+    "idempotencyKey": KEY,
+    "app": "example-app",
+    "appVersion": "1.0.0",
+    "platform": "ios",
+    "kind": "diagnostics",
+    "reportedAt": "2026-12-04T10:00:00Z",
+    "consent": {"diagnostics": True, "screenshot": True},
+    "screenshots": [{"name": "a.jpg", "mimeType": "image/jpeg", "width": 10, "height": 20, "base64": "AAAA"}],
+}
+
+escaping = {
+    "idempotencyKey": KEY,
+    "app": "example-app",
+    "appVersion": "1.0.0",
+    "platform": "desktop",
+    "kind": "crash",
+    "reportedAt": "2026-12-04T10:00:00Z",
+    "consent": {"diagnostics": True, "screenshot": False},
+    "stackTrace": "a\u0008b\u000bc\u000cd\u001fe\u007ff g",
+    "diagnostics": {
+        "\U0001F600": 1,
+        "～": 2,
+        "z": 3,
+        "Z": 4,
+        "é": 5,
+        "quote\"key": "back\\slash",
+    },
+}
+
+report_cases = [
+    ("a plain note gets the defaults filled in", minimal),
+    ("control characters are escaped in lower-case and keys sort by code point", escaping),
+    ("every field, odd characters and unknown fields are kept", full),
+    ("unknown platform and entry point values fall back to other", unknown_values),
+    ("an inline screenshot is written in order", with_inline_screenshot),
+]
+attachment_cases = [
+    (
+        "a screenshot attachment",
+        {
+            "idempotencyKey": KEY + ".s1",
+            "reportKey": KEY,
+            "app": "example-app",
+            "kind": "screenshot",
+            "screenshot": {
+                "name": "screen-1.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1080,
+                "height": 2400,
+                "base64": "/9j/4AAQ",
+            },
+        },
+    ),
+    (
+        "a diagnostics attachment keeps its opaque body",
+        {
+            "idempotencyKey": KEY + ".d",
+            "reportKey": KEY,
+            "app": "example-app",
+            "kind": "diagnostics",
+            "diagnostics": {"log": ["a", "b"], "counts": {"x": 1}},
+            "futureField": True,
+        },
+    ),
+]
+
+envelope = {
+    "reports": [
+        {
+            "name": name,
+            "input": data,
+            "canonical": ref.canonical_json(models.Report.from_dict(data).to_dict()),
+        }
+        for name, data in report_cases
+    ],
+    "attachments": [
+        {
+            "name": name,
+            "input": data,
+            "canonical": ref.canonical_json(models.AttachmentUpload.from_dict(data).to_dict()),
+        }
+        for name, data in attachment_cases
+    ],
+    "requests": [
+        {
+            "name": "a report is posted as JSON with its key",
+            "path": "/v1/reports",
+            "key": KEY,
+            "headers": {"Content-Type": "application/json", "Idempotency-Key": KEY},
+        },
+        {
+            "name": "an attachment keeps its own key",
+            "path": "/v1/attachments",
+            "key": KEY + ".s1",
+            "headers": {"Content-Type": "application/json", "Idempotency-Key": KEY + ".s1"},
+        },
+    ],
+}
+write("envelope.json", envelope)
+
+title_inputs = [
+    ("a short note is its own title", "Love the new lessons"),
+    ("only the first line is used", "First line\nSecond line"),
+    ("leading blank lines are skipped and spaces collapse", "\n\n   Hello   there \t friend  \nmore"),
+    ("a Windows line break ends the line", "One\r\nTwo"),
+    ("an old Mac line break ends the line", "Alpha\rBeta"),
+    ("only whitespace gets the fallback", "  \n\t \n"),
+    ("an empty note gets the fallback", ""),
+    ("a long first line is cut with an ellipsis", "word " * 30),
+    ("a cut that lands on a space is trimmed", "x" * 78 + " " + "y" * 30),
+    ("a surrogate pair is never split", "a" * 78 + "\U0001F389\U0001F389\U0001F389"),
+    ("an emoji at the start is kept", "\U0001F389 Party"),
+    ("exactly eighty characters is not cut", "b" * 80),
+    ("eighty one characters is cut", "c" * 81),
+]
+write(
+    "title.json",
+    {"cases": [{"name": n, "note": note, "title": ref.title_from_note(note)} for n, note in title_inputs]},
+)
+
+keys = {
+    "valid": [
+        KEY,
+        KEY2 + ".s1",
+        KEY2 + ".d",
+        "n-20261204T101500-abcd1234",
+        "A",
+        "a" * 128,
+    ],
+    "invalid": ["", "has space", "slash/key", "emoji\U0001F389", "a" * 129, "tab\there", "newline\n", "café"],
+    "derived": [
+        {"name": "first screenshot", "parent": KEY, "screenshot": 1, "key": KEY + ".s1"},
+        {"name": "third screenshot", "parent": KEY, "screenshot": 3, "key": KEY + ".s3"},
+        {"name": "diagnostics", "parent": KEY, "diagnostics": True, "key": KEY + ".d"},
+    ],
+}
+write("keys.json", keys)
+
+issue_inputs = [
+    (
+        "a note with a reference",
+        {"note": "The Welsh lessons are great", "app": "example-app", "appVersion": "1.2.3", "platform": "android"},
+        "fb_7K2M9Q",
+    ),
+    (
+        "a note about an item uses its title",
+        {
+            "note": "This piece is too fast",
+            "app": "example-app",
+            "appVersion": "2.0.0",
+            "platform": "web",
+            "item": {"kind": "piece", "id": "p-42", "title": "Gran Vals"},
+        },
+        "fb_AB12CD",
+    ),
+    (
+        "an item with no title falls back to its id",
+        {
+            "note": "Cannot play this",
+            "app": "example-app",
+            "appVersion": "2.0.0",
+            "platform": "ios",
+            "item": {"kind": "video", "id": "v-9"},
+        },
+        "fb_ZZ99YY",
+    ),
+    (
+        "an empty item adds nothing",
+        {
+            "note": "Hello",
+            "app": "example-app",
+            "appVersion": "1.0.0",
+            "platform": "desktop",
+            "item": {"kind": "piece"},
+        },
+        "fb_000000",
+    ),
+    (
+        "braces in the note are left alone",
+        {"note": "Use {ref} and {app} please", "app": "example-app", "appVersion": "1.0.0", "platform": "other"},
+        "fb_BRACE1",
+    ),
+    (
+        "a multi line note is trimmed but not changed inside",
+        {
+            "note": "\n  First\n\nSecond line\n\n",
+            "app": "example-app",
+            "appVersion": "1.0.0",
+            "platform": "android",
+        },
+        "fb_LINES1",
+    ),
+    (
+        "no reference for a post made under the person's own account",
+        {"note": "Posted by me", "app": "example-app", "appVersion": "1.0.0", "platform": "web"},
+        None,
+    ),
+]
+write(
+    "issue.json",
+    {
+        "cases": [
+            {
+                "name": n,
+                "public": public,
+                "ref": reference_value,
+                "title": ref.title_from_note(public["note"]),
+                "body": ref.issue_body(public, reference_value),
+            }
+            for n, public, reference_value in issue_inputs
+        ]
+    },
+)
+
+url_inputs = [
+    (
+        "a short note",
+        "example-org/example-app",
+        {"note": "Love it", "app": "example-app", "appVersion": "1.2.3", "platform": "android"},
+        None,
+    ),
+    (
+        "spaces, an emoji, a newline and a quote are encoded",
+        "example-org/example-app",
+        {
+            "note": "It's great \U0001F389\nSecond line & more = fun",
+            "app": "example-app",
+            "appVersion": "1.2.3",
+            "platform": "web",
+        },
+        None,
+    ),
+    (
+        "an item is named in the facts line",
+        "example-org/example-app",
+        {
+            "note": "Too fast",
+            "app": "example-app",
+            "appVersion": "2.0.0",
+            "platform": "web",
+            "item": {"title": "Gran Vals"},
+        },
+        None,
+    ),
+    (
+        "a long note is cut so the whole link fits",
+        "example-org/example-app",
+        {
+            "note": "This note goes on and on and on, far longer than a link should hold. " * 6,
+            "app": "example-app",
+            "appVersion": "1.2.3",
+            "platform": "android",
+        },
+        400,
+    ),
+    (
+        "a long note of accented letters is cut on a whole character",
+        "example-org/example-app",
+        {"note": "éàü" * 80, "app": "example-app", "appVersion": "1.2.3", "platform": "ios"},
+        300,
+    ),
+]
+cases = []
+for n, repo, public, limit in url_inputs:
+    effective = limit or ref.PROTOCOL["github"]["maxUrlLength"]
+    case = {"name": n, "repo": repo, "public": public}
+    if limit:
+        case["maxUrlLength"] = limit
+    case["url"] = ref.github_url(repo, public, effective)
+    cases.append(case)
+write("github_url.json", {"cases": cases})
+
+html_page = "<html><head><title>Sign in</title></head><body>Please sign in</body></html>"
+class_inputs = [
+    ("202 with an id is accepted", 202, '{"id":"20261204T101500-ab12cd34"}'),
+    ("a repeat is accepted and flagged", 202, '{"id":"20261204T101500-ab12cd34","duplicate":true}'),
+    ("200 with an id is accepted", 200, '{"id":"r1"}'),
+    ("a sign in page answering 200 is not ours", 200, html_page),
+    ("200 with no id is not ours", 200, '{"ok":true}'),
+    ("200 with an empty id is not ours", 200, '{"id":""}'),
+    ("200 with a number for an id is not ours", 200, '{"id":123}'),
+    ("an empty 200 is not ours", 200, ""),
+    ("404 from a server that does not know the route", 404, html_page),
+    ("404 is never final even as JSON", 404, '{"refused":"unknown report"}'),
+    ("a JSON refusal at 400 is final", 400, '{"refused":"note too long"}'),
+    ("a JSON refusal at 413 is final", 413, '{"refused":"too large"}'),
+    ("a JSON refusal at 401 is final", 401, '{"refused":"not allowed"}'),
+    ("an HTML 400 is not final", 400, html_page),
+    ("an HTML 413 from a proxy is not final", 413, "<html>413 Request Entity Too Large</html>"),
+    ("a 400 whose refusal is not a string is not final", 400, '{"refused":true}'),
+    ("a 400 JSON list is not final", 400, '[{"refused":"x"}]'),
+    ("429 is never final even as JSON", 429, '{"refused":"slow down"}'),
+    ("408 is never final", 408, '{"refused":"timeout"}'),
+    ("a 500 JSON refusal is not final", 500, '{"refused":"boom"}'),
+    ("a 503 page is not final", 503, "<html>Service Unavailable</html>"),
+    ("a redirect is not final", 302, ""),
+    ("a 301 with a body is not final", 301, '{"id":"r1"}'),
+]
+write(
+    "classification.json",
+    {
+        "cases": [
+            {"name": n, "status": status, "body": body, "expect": ref.classify(status, body)}
+            for n, status, body in class_inputs
+        ]
+    },
+)
+
+write(
+    "budget.json",
+    {
+        "timeouts": [
+            {"bytes": b, "seconds": ref.timeout_seconds(b)}
+            for b in (0, 1000, 61440, 61441, 150000, 1500000)
+        ],
+        "backoff": [{"attempts": a, "seconds": ref.backoff_seconds(a)} for a in (0, 1, 2, 3, 4, 10, 11, 30)],
+    },
+)
+print("vectors written")
