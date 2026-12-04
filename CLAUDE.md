@@ -1,0 +1,112 @@
+# Audimus
+
+A shared, app-agnostic kit for in-app feedback and error reporting: one contract,
+a generator that turns it into code for several languages, a headless Dart
+client, and a conformance kit that proves every client behaves the same.
+
+See also: [README.md](./README.md) · [docs/adr/](./docs/adr/README.md) ·
+[contract/conformance/README.md](./contract/conformance/README.md).
+Keep this file to principles and non-obvious facts; the code is the source of
+truth for detail.
+
+## Rules that matter most
+
+- **This repository names no apps.** Not in code, docs, tests, fixtures,
+  commit messages or examples. Use `example-app` and `example-org`. Which app
+  reports to which repository is configuration that lives elsewhere. The lint
+  (`tools/gen/lint.py`) fails on any term listed in `AUDIMUS_FORBIDDEN_TERMS`
+  (comma separated, a CI secret, never committed). Run it with that variable set
+  before committing docs.
+- **No code comments.** Names carry the meaning. The only exception is the
+  `// dart format off` header the generator writes into generated Dart. The
+  why of a decision goes in an ADR or the commit message.
+- **UK English** in wording, docs and commit messages. No emojis in code, docs
+  or commits. Emojis belong only in the wording leaves of
+  `contract/strings/*.json`.
+- **Decision attribution is exact.** Write "decided by Dewi" only where a task
+  file or his own message says so. Otherwise write "proposed in the master
+  plan" or "proposed in Phase A".
+
+## One source of truth
+
+The contract in `contract/` is the only place a constant, a format or a piece of
+wording is defined. Every `generated` directory under `clients/` and `server/`
+is output: never edit them by hand.
+
+- Change the contract, then run `python3 tools/gen/generate.py`, and commit the
+  contract and the regenerated output together.
+- `python3 tools/gen/generate.py --check` fails on any drift. CI runs it.
+- The Python reference implementation in `tools/gen/reference.py` produces the
+  expected values in `contract/conformance/vectors/`. Vectors are authored with
+  `tools/gen/author_vectors.py`; `--check` proves they still match the
+  reference. Every client must reproduce them exactly.
+- Before writing logic in a client, check whether the contract or an existing
+  helper already owns it.
+
+## Contract layout
+
+- `contract/schema/report.v1.schema.json`: the report envelope. Within a version
+  the schema only grows; a breaking change is a new version.
+- `contract/protocol/protocol.v1.json`: headers, paths, key format, retry and
+  timeout numbers, storage keys, limits.
+- `contract/strings/sheet.<code>.json`: wording. `strings` leaves start with an
+  emoji; `tips` are plain text. Placeholders are declared once and every
+  translation must use the same set.
+- `contract/issue/issue.v1.json`: the title and body templates for the public
+  issue.
+- `contract/conformance/`: vectors (single-function expectations) and scenarios
+  (whole send histories). The README there describes the scenario language.
+
+## Behaviour that is easy to get wrong
+
+- **Disk first.** A note is written to the store before any request. It is
+  deleted only after a 2xx whose JSON body has a non-empty string `id`. Any
+  other 2xx (a sign-in page, a proxy "OK") means not yet.
+- **Only our server can say no for good.** A 4xx is final only when the body is
+  JSON with a string `refused` field, and the status is not 404, 408, 425 or
+  429. A bare 413 from a proxy is kept and retried.
+- **No attempt cap.** A note is kept for as long as it takes. Backoff grows but
+  never gives up.
+- **Offline is not a failure.** An offline try is counted separately, sets no
+  backoff and ends the pass at once. Two consecutive other failures end a pass
+  too.
+- **Order.** Notes before attachments, newest first, ties broken by key in code
+  point order. An attachment waits until its note has left the outbox. A refused
+  note drops its attachments.
+- **Canonical JSON** is hand-written in each client (sorted keys by code point,
+  lower-case `\u00xx` escapes, raw non-ASCII) because standard encoders differ.
+  The envelope vectors pin it.
+- **The public issue never carries private data.** The GitHub link and the issue
+  body are built from the note, the app name, version, platform and optional
+  item only. Never the email, diagnostics or screenshots. The pre-filled link is
+  cut to `maxUrlLength` by trimming the note.
+- **Server-side checks are the real guard.** `keepPrivate` and
+  `trustedDevice` on the client are interface hints; whether a note may be kept
+  off GitHub is decided by the server.
+
+## Clients
+
+- Clients are headless. Storage (`AudimusStore`) and transport (`SendFunction`)
+  are injected, so the core has no `dart:io` and no platform code. Optional gzip
+  is injected too.
+- `SheetState` is immutable. The screenshot tick always starts off. The
+  diagnostics tick starts from the remembered choice.
+- A new client language needs: generated types, strings and constants; the
+  vectors; the scenario runner; and the same behaviour list above.
+
+## Checks before committing
+
+```sh
+python3 tools/gen/generate.py --check
+python3 tools/gen/lint.py
+cd clients/dart && dart format --output=none --set-exit-if-changed . && dart analyze --fatal-infos && dart test
+```
+
+CI runs the same. Format is `dart format` at its default 80 columns; keep
+reformatting out of feature commits.
+
+## Decisions
+
+Architecture decisions live in `docs/adr/NNNN-short-title.md` (status, date,
+context, decision, consequences). Add one when a change makes a decision; update
+or supersede one when a change alters it. A stale ADR is worse than none.

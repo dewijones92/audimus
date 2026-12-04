@@ -1,0 +1,19 @@
+# Architecture decision records
+
+One file per decision: `NNNN-short-title.md` with status, date, context,
+decision and consequences. Create, update or supersede the relevant ADR in the
+same change as the code (see `CLAUDE.md`).
+
+| # | Decision | Status |
+|---|---|---|
+| 1 | [A public, app-agnostic kit under Apache-2.0](0001-public-app-agnostic-kit-under-apache-2.md) | Accepted |
+| 2 | [One contract, generated everywhere, with a drift gate](0002-one-contract-generated-everywhere.md) | Accepted |
+| 3 | [Headless clients with injected storage and transport](0003-headless-clients-with-injected-storage-and-transport.md) | Accepted |
+| 4 | [The outbox: disk first, delete on a confirmed receipt, no attempt cap](0004-outbox-disk-first-newest-first-no-attempt-cap.md) | Accepted |
+| 5 | [Only a JSON refusal from our own server is final](0005-only-a-json-refusal-is-final.md) | Accepted |
+| 6 | [Every note is public, with a keep-on-my-Pi option on trusted devices](0006-every-note-is-public-with-an-optional-private-route.md) | Accepted |
+| 7 | [Crash reports are sent automatically only after an ask-once choice](0007-crash-reports-are-sent-only-after-an-ask-once-choice.md) | Accepted |
+| 8 | ["Post with my own GitHub account" and the issue template](0008-post-with-my-own-github-account-and-the-issue-template.md) | Accepted |
+| 9 | [Tick boxes and the item chip](0009-tick-boxes-and-the-item-chip.md) | Accepted |
+| 10 | [Wording rules: emoji first, plain tips, UK spelling](0010-wording-rules.md) | Accepted |
+| 11 | [A conformance kit of vectors and scenarios](0011-conformance-vectors-and-scenarios.md) | Accepted |

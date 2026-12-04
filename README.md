@@ -1,0 +1,113 @@
+# Audimus
+
+Audimus is a small, friendly kit for listening to the people who use your app.
+
+It gives an app a way to say "tell us what you think" and a way to hear about
+crashes, without building the plumbing from scratch each time. A person writes a
+note, optionally attaches a screenshot or a few diagnostics, and taps send. The
+note turns into a public GitHub issue, so everyone can see it, add ideas and
+follow along. Anything private (an email address, diagnostics, a screenshot)
+stays private.
+
+The name is Latin for "we hear" or "let it be heard". That is the whole idea.
+
+## Why a shared kit
+
+Collecting feedback sounds easy until you meet real phones. Signal drops
+halfway through a send. A reply gets lost after the server has already saved the
+note. A proxy answers with a page that says "OK" and nothing has been stored.
+Audimus puts the careful answers to all of that in one place, so each app gets
+them for free and every fix reaches every app.
+
+The pieces:
+
+- **A contract** in `contract/`: the report schema, the protocol constants, the
+  wording shown to people, the GitHub issue layout, and a conformance kit of
+  shared test vectors and scenarios. Everything else is built from it.
+- **A generator** in `tools/gen/`: turns the contract into types, strings and
+  constants for Dart, TypeScript, Kotlin and Python, and fails the build if the
+  generated code ever drifts from the contract.
+- **A Dart client** in `clients/dart/`: pure Dart, no platform code. It writes
+  notes to disk first, sends them when it can, and never loses one.
+
+Your app brings its own storage and its own way of making a web request, and
+passes both in. That keeps the client easy to test and easy to use anywhere
+Dart runs.
+
+## How a note travels
+
+1. The person writes a note and taps send. The note is written to the device
+   before anything else happens.
+2. The client tries to send it. If there is no signal, nothing is lost and
+   nothing is retried in a tight loop. The note simply waits.
+3. When the server confirms it has the note, and says which report it is, the
+   saved copy is removed. Not before.
+4. If the server says the note cannot be accepted, and says so clearly in the
+   documented way, the client stops sending it and tells the person.
+5. Screenshots and diagnostics follow their note, never ahead of it.
+
+The person can always see what is still waiting, and what has become of what
+they sent.
+
+## Principles
+
+- **Public by default, private where it matters.** The note is a public issue.
+  Emails, diagnostics and screenshots are never put in it.
+- **Honest wording.** What the screen says is what happens.
+- **Never lose a note.** Disk first, delete only on a confirmed receipt.
+- **One source of truth.** The contract is written once and generated
+  everywhere. Hand-edited copies are a bug.
+- **Kind to the person using it.** Plain words, friendly tone, UK spelling.
+
+## Working on it
+
+You need Python 3 and the Dart SDK.
+
+```sh
+python3 tools/gen/generate.py            # regenerate from the contract
+python3 tools/gen/generate.py --check    # fail if anything has drifted
+python3 tools/gen/lint.py                # wording and repository lint
+
+cd clients/dart
+dart pub get
+dart test
+```
+
+The shared test vectors and scenarios in `contract/conformance/` are how every
+client proves it behaves the same way. They are plain JSON, so a client in any
+language can run them.
+
+## Using it
+
+Create a client with your configuration, your storage and your transport:
+
+```dart
+final client = AudimusClient(
+  config: AudimusConfig(
+    app: 'your-app',
+    appVersion: '1.0.0',
+    platform: ReportPlatform.android,
+    endpoint: 'https://feedback.example.net',
+    githubRepo: 'your-org/your-app',
+    installId: 'a stable random id for this install',
+  ),
+  store: yourStore,
+  send: yourTransport,
+);
+```
+
+Then open the sheet, show its state, and submit. `docs/adr/` explains why the
+pieces are the way they are, and `contract/conformance/README.md` describes the
+scenario format if you are writing a client in another language.
+
+## Contributing
+
+Ideas, bug reports and pull requests are all welcome. Please open an issue
+first for anything big, so we can talk it through. Changes to the contract come
+with regenerated output and updated vectors in the same commit, and a decision
+record when they change a decision.
+
+## Licence
+
+Apache-2.0. See [LICENSE](./LICENSE). Security reports: see
+[SECURITY.md](./SECURITY.md).
