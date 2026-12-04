@@ -126,7 +126,7 @@ final class AudimusClient {
       entryPoint: state.entryPoint,
       note: note,
       email: email.isEmpty ? null : email,
-      item: state.item,
+      item: _cappedItem(state.item),
       exception:
           crash == null
               ? null
@@ -344,6 +344,21 @@ final class AudimusClient {
       return false;
     }
   }
+
+  ReportItem? _cappedItem(ReportItem? item) {
+    if (item == null) {
+      return null;
+    }
+    return ReportItem(
+      kind: _capped(item.kind, SchemaLimits.reportItemKindMaxLength),
+      id: _capped(item.id, SchemaLimits.reportItemIdMaxLength),
+      title: _capped(item.title, SchemaLimits.reportItemTitleMaxLength),
+      extra: item.extra,
+    );
+  }
+
+  String? _capped(String? value, int max) =>
+      value == null ? null : truncateCodePoints(value, max);
 
   String? _stackTrace(CrashInfo? crash) {
     final trace = crash?.stackTrace;

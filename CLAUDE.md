@@ -80,6 +80,10 @@ is output: never edit them by hand.
   body are built from the note, the app name, version, platform and optional
   item only. Never the email, diagnostics or screenshots. The pre-filled link is
   cut to `maxUrlLength` by trimming the note.
+- **Long values are cut, not refused.** The exception, the stack trace and the
+  item's kind, id and title are cut to their schema limits in code points before
+  a report is saved, so one long lesson sentence cannot get a whole report
+  refused and silently dropped.
 - **Server-side checks are the real guard.** `keepPrivate` and
   `trustedDevice` on the client are interface hints; whether a note may be kept
   off GitHub is decided by the server.

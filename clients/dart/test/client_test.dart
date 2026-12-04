@@ -152,6 +152,62 @@ void main() {
       expect(rig.body(result.key).containsKey('item'), isFalse);
     });
 
+    group('item field limits', () {
+      const grin = '\u{1F600}';
+      const limits = {
+        'kind': SchemaLimits.reportItemKindMaxLength,
+        'id': SchemaLimits.reportItemIdMaxLength,
+        'title': SchemaLimits.reportItemTitleMaxLength,
+      };
+
+      Future<Map<String, Object?>> sentItem(ReportItem item) async {
+        final rig = _Rig();
+        final result = await rig.client.submit(
+          (await rig.client.openSheet(item: item)).withNote('About this'),
+        );
+        return rig.body(result.key)['item']! as Map<String, Object?>;
+      }
+
+      ReportItem itemWith(String field, String value) => switch (field) {
+        'kind' => ReportItem(kind: value),
+        'id' => ReportItem(id: value),
+        _ => ReportItem(title: value),
+      };
+
+      for (final MapEntry(key: field, value: max) in limits.entries) {
+        test('keeps an item $field of exactly the limit', () async {
+          final value = grin * max;
+          final sent = await sentItem(itemWith(field, value));
+          expect(sent[field], value);
+          expect((sent[field]! as String).runes.length, max);
+        });
+
+        test('cuts an item $field one code point over the limit', () async {
+          final sent = await sentItem(itemWith(field, grin * (max + 1)));
+          expect(sent[field], grin * max);
+          expect((sent[field]! as String).runes.length, max);
+        });
+      }
+
+      test('keeps the other fields of the item as they were', () async {
+        final sent = await sentItem(
+          ReportItem(
+            kind: 'lesson',
+            id: 'p-1',
+            title: 'T' * (SchemaLimits.reportItemTitleMaxLength + 5),
+            extra: const {'unit': 3},
+          ),
+        );
+        expect(sent['kind'], 'lesson');
+        expect(sent['id'], 'p-1');
+        expect(sent['unit'], 3);
+        expect(
+          (sent['title']! as String).length,
+          SchemaLimits.reportItemTitleMaxLength,
+        );
+      });
+    });
+
     test('adds at most three screenshots', () async {
       final rig = _Rig();
       final state = (await rig.client.openSheet())
