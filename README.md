@@ -84,26 +84,33 @@ clients are built.
 
 ## Using it
 
-Create a client with your configuration, your storage and your transport:
+Create one client when your app starts, with your configuration, your storage
+and your transport, and keep it for the life of the app:
 
 ```dart
 final client = AudimusClient(
   config: AudimusConfig(
-    app: 'your-app',
+    app: 'example-app',
     appVersion: '1.0.0',
     platform: ReportPlatform.android,
     endpoint: 'https://feedback.example.net',
-    githubRepo: 'your-org/your-app',
-    installId: 'a stable random id for this install',
+    githubRepo: 'example-org/example-app',
+    installId: installId,
   ),
   store: yourStore,
   send: yourTransport,
 );
 ```
 
-Then open the sheet, show its state, and submit. `docs/adr/` explains why the
-pieces are the way they are, and `contract/conformance/README.md` describes the
-scenario format if you are writing a client in another language.
+`installId` is a random id your app makes once on the device and keeps in its own
+storage, not a fixed string.
+
+Then open the sheet, show its state, and submit. `clients/dart/README.md` lists
+what your screen must do before you ship (the public notice, the crash-report
+question and the opt-in ticks), and `clients/dart/example/main.dart` is a small
+program that runs without a network. `docs/adr/` explains why the pieces are the
+way they are, and `contract/conformance/README.md` describes the scenario format
+if you are writing a client in another language.
 
 ## Contributing
 

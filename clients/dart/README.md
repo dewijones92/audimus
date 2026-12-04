@@ -18,27 +18,61 @@ code. Your app supplies three things:
 Gzip, the clock, the random source and the log are optional extras you can pass
 in as well.
 
+## Before you ship
+
+The client holds the rules, but only your screen can show wording and ask
+questions, so your app must do these:
+
+- **Say that notes are public.** A note becomes a public GitHub issue. Whenever
+  `SheetState.publicNoticeRequired` is true, show `client.strings.sheetPublicNotice`
+  on the sheet before the person can send.
+- **Ask before sending crash reports automatically.** Call
+  `shouldAskCrashQuestion()` and, if it is true, ask once with the `askOnce`
+  wording (`askOnceQuestion`, `askOnceDetail`, `askOnceYes`, `askOnceNo`), then
+  store the answer with `setCrashChoice(CrashChoice.always)` or
+  `setCrashChoice(CrashChoice.never)`. Let the person change it later in your
+  settings (`askOnceSettingsLabel`, `askOnceSettingsOn`, `askOnceSettingsOff`).
+  `sendCrashAutomatically` only saves a report to the outbox, and only once the
+  choice is `CrashChoice.always`. Nothing leaves the device until `drain` runs.
+- **Keep diagnostics and screenshots opt-in.** Offer them as ticks
+  (`sheetTickDiagnostics`, `sheetTickScreenshot`) and pass the result to
+  `withDiagnostics` and `withScreenshot`. The screenshot tick always starts off
+  and is not remembered. The diagnostics tick starts from the choice the person
+  made when they last sent a note. Pass the screenshots and the diagnostics to
+  `submit` as well: they are saved only when their tick is on.
+- **Show a failed save.** `submit` throws a `SaveFailedException` when the note
+  could not be saved to the device. Show its `message`: the note was not kept.
+
 ## Usage
+
+Create one client when your app starts and keep it for the life of the app, so
+that every send and every `drain` goes through the same outbox.
 
 ```dart
 import 'package:audimus/audimus.dart';
 
-Future<void> sendFeedback(AudimusStore store, SendFunction send) async {
-  final client = AudimusClient(
-    config: const AudimusConfig(
-      app: 'your-app',
+AudimusClient createFeedbackClient({
+  required AudimusStore store,
+  required SendFunction send,
+  required String installId,
+}) {
+  return AudimusClient(
+    config: AudimusConfig(
+      app: 'example-app',
       appVersion: '1.0.0',
       platform: ReportPlatform.android,
       endpoint: 'https://feedback.example.net',
-      githubRepo: 'your-org/your-app',
-      installId: 'a stable random id for this install',
+      githubRepo: 'example-org/example-app',
+      installId: installId,
     ),
     store: store,
     send: send,
   );
+}
 
+Future<void> sendFeedback(AudimusClient client, String note) async {
   var sheet = await client.openSheet();
-  sheet = sheet.withNote('The lesson list is hard to read in the dark.');
+  sheet = sheet.withNote(note);
 
   if (sheet.canSend) {
     await client.submit(sheet);
@@ -47,13 +81,24 @@ Future<void> sendFeedback(AudimusStore store, SendFunction send) async {
 }
 ```
 
-`submit` writes the note to your store and throws a `SaveFailedException`, with
-wording ready to show, if it cannot. `drain` makes one pass over everything
-waiting to be sent. Run it again on `DrainTrigger.launch`,
+`installId` is a random id that your app generates once, on first run, and keeps
+in its own storage (at most 64 characters, and never derived from the person).
+It is not a fixed string. `example/main.dart` shows one way to make it.
+
+`submit` writes the note to your store before anything is sent. `drain` makes
+one pass over what is waiting. It tries each waiting item once and may stop
+early: when the device is offline, after two failures in a row, or when the pass
+runs out of its time budget. The `DrainResult` says which. The
+`DrainTrigger.background` trigger also skips any item that is still waiting out
+its backoff, and the other triggers try every item. Attachments wait until their
+note has been accepted. Run `drain` again on `DrainTrigger.launch`,
 `DrainTrigger.networkRestored` and the other triggers so that notes saved while
-offline still get out. `receipts()` lists what has become of each note, and
-`sendCrashAutomatically` sends a crash report only after the person has chosen
-`CrashChoice.always`.
+offline still get out.
+
+`receipts()` lists what has become of each note. A note that has been accepted
+stays at "checking" until you call `refreshReceipts()`, which asks the server how
+it is getting on, so call it when the person opens the list of their notes.
+`receiptText(receipt)` gives the wording to show for each one.
 
 For tests, `MemoryStore` is an in-memory `AudimusStore`.
 
