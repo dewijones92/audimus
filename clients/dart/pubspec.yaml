@@ -1,7 +1,13 @@
 name: audimus
 description: A headless Dart client for sending feedback and crash reports from an app, saved on the device first and never lost.
 version: 0.1.0
-publish_to: none
+repository: https://github.com/dewijones92/audimus/tree/main/clients/dart
+issue_tracker: https://github.com/dewijones92/audimus/issues
+topics:
+  - feedback
+  - crash-reporting
+  - offline-first
+  - github
 
 environment:
   sdk: ^3.7.0
