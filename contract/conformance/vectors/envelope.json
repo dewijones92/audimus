@@ -18,6 +18,31 @@
       "canonical": "{\"app\":\"example-app\",\"appVersion\":\"1.2.3\",\"automatic\":false,\"consent\":{\"diagnostics\":false,\"screenshot\":false},\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"keepPrivate\":false,\"kind\":\"feedback\",\"note\":\"Love the new lessons 🎉\",\"platform\":\"android\",\"reportedAt\":\"2026-12-04T10:00:00Z\",\"schemaVersion\":1,\"trustedDevice\":false}"
     },
     {
+      "name": "control characters are escaped in lower-case and keys sort by code point",
+      "input": {
+        "idempotencyKey": "ak_0123456789abcdefghjkmnpqrs",
+        "app": "example-app",
+        "appVersion": "1.0.0",
+        "platform": "desktop",
+        "kind": "crash",
+        "reportedAt": "2026-12-04T10:00:00Z",
+        "consent": {
+          "diagnostics": true,
+          "screenshot": false
+        },
+        "stackTrace": "a\bb\u000bc\fd\u001fef g",
+        "diagnostics": {
+          "😀": 1,
+          "～": 2,
+          "z": 3,
+          "Z": 4,
+          "é": 5,
+          "quote\"key": "back\\slash"
+        }
+      },
+      "canonical": "{\"app\":\"example-app\",\"appVersion\":\"1.0.0\",\"automatic\":false,\"consent\":{\"diagnostics\":true,\"screenshot\":false},\"diagnostics\":{\"Z\":4,\"quote\\\"key\":\"back\\\\slash\",\"z\":3,\"é\":5,\"～\":2,\"😀\":1},\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"keepPrivate\":false,\"kind\":\"crash\",\"platform\":\"desktop\",\"reportedAt\":\"2026-12-04T10:00:00Z\",\"schemaVersion\":1,\"stackTrace\":\"a\\bb\\u000bc\\fd\\u001fef g\",\"trustedDevice\":false}"
+    },
+    {
       "name": "every field, odd characters and unknown fields are kept",
       "input": {
         "schemaVersion": 1,

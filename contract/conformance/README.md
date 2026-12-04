@@ -26,7 +26,7 @@ Steps run in order. Each has an `op`.
 | --- | --- | --- |
 | `submit` | `note`, optional `label`, `screenshots` (count), `diagnostics` (bool) | Save a report as the person pressing send would. Nothing is sent. `label` names the note in `requestOrder`. An attachment is named `<label>.s<N>` for the Nth screenshot and `<label>.d` for diagnostics. A note with no label is named `n<N>` in order of submission, starting at 1. |
 | `advance` | `seconds` | Move the fake clock forward. |
-| `network` | `online` | Switch the connection on or off. While off, nothing is sent and the client reports `offline`. |
+| `network` | `online` | Switch the connection on or off. While off, the fake transport fails every send with an offline error before anything is put on the network. The client records it as an offline attempt, not a real one, and sets no backoff. |
 | `server` | `script` | Replace the fake server's script. Each request consumes the next item. When the script is empty the server accepts. |
 | `drain` | `trigger`, optional `repeat`, `expect` | Run one pass of the outbox. `repeat` runs it that many times. The result of the last pass is checked against `expect`. |
 | `restart` | none | Throw away the client and build a new one on the same store and clock. |
@@ -52,7 +52,7 @@ All fields are optional.
 
 | field | meaning |
 | --- | --- |
-| `stop` | Why the pass ended: `finished`, `offline`, `noSignal`, `budget` or `alreadyRunning`. |
+| `stop` | Why the pass ended: `finished` (nothing eligible is left), `offline` (a send found the device offline, so the pass stops at once), `noSignal` (two failures in a row), `budget` (the pass ran out of time) or `alreadyRunning`. |
 | `accepted` | Entries the server accepted in the pass. |
 | `refused` | Entries the server finally refused in the pass. |
 | `retryLater` | Entries that failed and stay saved. |

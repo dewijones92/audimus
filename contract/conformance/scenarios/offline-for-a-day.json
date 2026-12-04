@@ -1,28 +1,21 @@
 {
   "name": "offline for a day",
-  "description": "With no network nothing is sent and nothing is counted as an attempt. A try that the transport itself reports as offline is not counted either. The note is still there a day later and goes out as soon as there is signal.",
+  "description": "With no network nothing is sent. A try that finds the device offline is recorded apart from real attempts, so it never counts against the note and never delays the next try. The note is still there a day later and goes out as soon as there is signal.",
   "steps": [
     { "op": "network", "online": false },
     { "op": "submit", "note": "Hello from the train" },
     {
       "op": "drain",
       "trigger": "background",
-      "expect": { "stop": "offline", "accepted": 0, "remaining": 1 }
+      "expect": { "stop": "offline", "accepted": 0, "retryLater": 1, "remaining": 1 }
     },
     {
       "op": "expect",
       "requests": 0,
       "outbox": 1,
-      "outboxAttempts": [{ "kind": "note", "attempts": 0, "offlineAttempts": 0 }]
+      "outboxAttempts": [{ "kind": "note", "attempts": 0, "offlineAttempts": 1 }]
     },
     { "op": "advance", "seconds": 86400 },
-    {
-      "op": "drain",
-      "trigger": "launch",
-      "expect": { "stop": "offline", "accepted": 0, "remaining": 1 }
-    },
-    { "op": "network", "online": true },
-    { "op": "server", "script": [{ "throw": "offline" }] },
     {
       "op": "drain",
       "trigger": "launch",
@@ -30,14 +23,25 @@
     },
     {
       "op": "expect",
-      "requests": 1,
-      "outboxAttempts": [{ "kind": "note", "attempts": 0, "offlineAttempts": 1 }]
+      "requests": 0,
+      "outboxAttempts": [{ "kind": "note", "attempts": 0, "offlineAttempts": 2 }]
     },
-    { "op": "advance", "seconds": 86400 },
+    { "op": "network", "online": true },
+    { "op": "server", "script": [{ "throw": "offline" }] },
+    {
+      "op": "drain",
+      "trigger": "background",
+      "expect": { "stop": "offline", "accepted": 0, "retryLater": 1, "remaining": 1 }
+    },
+    {
+      "op": "expect",
+      "requests": 1,
+      "outboxAttempts": [{ "kind": "note", "attempts": 0, "offlineAttempts": 3 }]
+    },
     { "op": "server", "script": [] },
     {
       "op": "drain",
-      "trigger": "launch",
+      "trigger": "background",
       "expect": { "stop": "finished", "accepted": 1, "remaining": 0 }
     },
     { "op": "expect", "serverReports": 1, "requests": 2, "outbox": 0, "receipts": ["checking"] }
