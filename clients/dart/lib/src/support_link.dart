@@ -8,7 +8,7 @@ Uri? usableSupportUrl(String? configured) {
     return null;
   }
   final value = trimAscii(configured);
-  final prefix = Protocol.supportLinkPrefix;
+  const prefix = Protocol.supportLinkPrefix;
   if (value.length < prefix.length ||
       value.substring(0, prefix.length).toLowerCase() != prefix) {
     return null;

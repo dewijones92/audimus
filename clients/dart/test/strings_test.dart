@@ -67,8 +67,7 @@ final Map<String, String Function()> _actual = {
   'tips.sheet.githubHint': () => _s.tipSheetGithubHint,
   'tips.sheet.closeLabel': () => _s.tipSheetCloseLabel,
   'tips.receipt.openIssue': () => _s.tipReceiptOpenIssue,
-  'tips.support.opensInBrowser':
-      () => _s.tipSupportOpensInBrowser(app: 'Demo'),
+  'tips.support.opensInBrowser': () => _s.tipSupportOpensInBrowser(app: 'Demo'),
 };
 
 Map<String, String> _leaves(Map<String, Object?> node, [String prefix = '']) {
