@@ -3,58 +3,10 @@ import re
 import sys
 from pathlib import Path
 
+from emoji import contains_emoji, split_leading_emoji
 from model import PLACEHOLDER, ROOT, load_json, placeholders_of, wording_files
 
 BASE_CODE = "en"
-
-SYMBOL_RANGES = (
-    (0x2190, 0x21FF),
-    (0x2300, 0x23FF),
-    (0x2460, 0x24FF),
-    (0x25A0, 0x25FF),
-    (0x2600, 0x27BF),
-    (0x2900, 0x297F),
-    (0x2B00, 0x2BFF),
-)
-
-DEFAULT_EMOJI_BMP = (
-    (0x231A, 0x231B),
-    (0x23E9, 0x23EC),
-    (0x23F0, 0x23F0),
-    (0x23F3, 0x23F3),
-    (0x25FD, 0x25FE),
-    (0x2614, 0x2615),
-    (0x2648, 0x2653),
-    (0x267F, 0x267F),
-    (0x2693, 0x2693),
-    (0x26A1, 0x26A1),
-    (0x26AA, 0x26AB),
-    (0x26BD, 0x26BE),
-    (0x26C4, 0x26C5),
-    (0x26CE, 0x26CE),
-    (0x26D4, 0x26D4),
-    (0x26EA, 0x26EA),
-    (0x26F2, 0x26F3),
-    (0x26F5, 0x26F5),
-    (0x26FA, 0x26FA),
-    (0x26FD, 0x26FD),
-    (0x2705, 0x2705),
-    (0x270A, 0x270B),
-    (0x2728, 0x2728),
-    (0x274C, 0x274C),
-    (0x274E, 0x274E),
-    (0x2753, 0x2755),
-    (0x2757, 0x2757),
-    (0x2795, 0x2797),
-    (0x27B0, 0x27B0),
-    (0x27BF, 0x27BF),
-    (0x2B1B, 0x2B1C),
-    (0x2B50, 0x2B50),
-    (0x2B55, 0x2B55),
-)
-
-VARIATION_SELECTOR = 0xFE0F
-ZERO_WIDTH_JOINER = 0x200D
 
 US_SPELLING = re.compile(
     r"\b(color\w*|favorite\w*|behavior\w*|organiz\w*|analyz\w*|"
@@ -100,34 +52,6 @@ TEXT_SUFFIXES = {
 }
 
 SKIPPED_DIRS = {".git", ".dart_tool", "node_modules", "__pycache__", "build"}
-
-
-def is_emoji_code_point(code_point, next_code_point):
-    if code_point >= 0x1F000:
-        return True
-    if any(low <= code_point <= high for low, high in DEFAULT_EMOJI_BMP):
-        return True
-    in_symbols = any(low <= code_point <= high for low, high in SYMBOL_RANGES)
-    return in_symbols and next_code_point == VARIATION_SELECTOR
-
-
-def starts_with_emoji(text):
-    code_points = [ord(char) for char in text]
-    if not code_points:
-        return False
-    following = code_points[1] if len(code_points) > 1 else None
-    return is_emoji_code_point(code_points[0], following)
-
-
-def contains_emoji(text):
-    code_points = [ord(char) for char in text]
-    for index, code_point in enumerate(code_points):
-        if code_point in (VARIATION_SELECTOR, ZERO_WIDTH_JOINER):
-            return True
-        following = code_points[index + 1] if index + 1 < len(code_points) else None
-        if is_emoji_code_point(code_point, following):
-            return True
-    return False
 
 
 def leaves(node, prefix=()):
@@ -178,8 +102,10 @@ def lint_wording():
                 problems.append(f"{where}: has a double space")
 
             group = key_path[0]
-            if group == "strings" and not starts_with_emoji(template):
-                problems.append(f"{where}: must start with an emoji")
+            if group == "strings":
+                parts = split_leading_emoji(template)
+                if not parts["emoji"] or not parts["text"]:
+                    problems.append(f"{where}: must be an emoji, one space, then text")
             if group == "tips" and contains_emoji(template):
                 problems.append(f"{where}: tips are plain text and must not contain an emoji")
 

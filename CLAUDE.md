@@ -97,6 +97,15 @@ is output: never edit them by hand.
   `message` is the shared `sheet.saveFailed` wording, so apps show it rather than
   writing their own. A failed attachment save is logged and skipped; a failed
   automatic crash save returns null.
+- `splitLeadingEmoji` splits a wording string into its leading emoji and the
+  rest, so UI that shows the emoji as a badge takes it from the contract string
+  instead of retyping it. The rule lives in `tools/gen/emoji.py` (reference) and
+  `clients/dart/lib/src/emoji.dart`, both reading the emoji tables in
+  `protocol.v1.json`, and is pinned by `vectors/emoji_split.json`. The TypeScript
+  and Kotlin clients are not built yet: when they are, each must add the same
+  helper (hand-written, using the generated emoji constants) and pass those
+  vectors. The wording lint enforces "emoji, one space, text" on every `strings`
+  leaf.
 - `SheetState` is immutable. The screenshot tick always starts off. The
   diagnostics tick starts from the remembered choice.
 - A new client language needs: generated types, strings and constants; the

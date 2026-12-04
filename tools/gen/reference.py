@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from urllib.parse import quote
 
+from emoji import split_leading_emoji
 from model import ISSUE_PATH, PROTOCOL_PATH, ROOT, load_json
 
 VECTORS = ROOT / "contract" / "conformance" / "vectors"
@@ -256,6 +257,9 @@ def check_vectors():
             crash_prefill(config, case["errorType"]),
             case["crashPrefill"],
         )
+
+    for case in vectors("emoji_split.json")["cases"]:
+        expect("emoji split " + case["name"], split_leading_emoji(case["input"]), case["expect"])
 
     for case in vectors("classification.json")["cases"]:
         expect("classification " + case["name"], classify(case["status"], case["body"]), case["expect"])

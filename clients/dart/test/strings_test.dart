@@ -110,6 +110,17 @@ void main() {
     }
   });
 
+  test('every string splits into an emoji and its text', () {
+    for (final entry in leaves.entries.where(
+      (e) => e.key.startsWith('strings.'),
+    )) {
+      final split = splitLeadingEmoji(entry.value);
+      expect(split.emoji, isNotEmpty, reason: entry.key);
+      expect(split.text, isNotEmpty, reason: entry.key);
+      expect('${split.emoji} ${split.text}', entry.value, reason: entry.key);
+    }
+  });
+
   test('tips are plain text', () {
     for (final entry in leaves.entries.where(
       (e) => e.key.startsWith('tips.'),

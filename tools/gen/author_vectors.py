@@ -403,6 +403,36 @@ write(
     },
 )
 
+split_inputs = [
+    ("a plain emoji", "\U0001F64F Thank you"),
+    ("a zero width joiner sequence", "\U0001F9D1‍\U0001F4BB Developer notes"),
+    (
+        "a tag flag",
+        "\U0001F3F4\U000E0067\U000E0062\U000E0077\U000E006C\U000E0073\U000E007F Cymru",
+    ),
+    ("a regional indicator flag", "\U0001F1EC\U0001F1E7 United Kingdom"),
+    ("a keycap with a variation selector", "1️⃣ First step"),
+    ("a keycap without a variation selector", "#⃣ Hash"),
+    ("a symbol with a variation selector", "✏️ Your note"),
+    ("a symbol that is an emoji by default", "✅ Saved"),
+    ("a skin tone modifier", "\U0001F44D\U0001F3FD Nice"),
+    ("no emoji", "Plain words here"),
+    ("Mandarin with no emoji", "你好 世界"),
+    ("a symbol without a variation selector is not an emoji", "✏ Your note"),
+    ("no space after the emoji", "✅Saved"),
+    ("an emoji on its own", "✅"),
+    ("letters stuck to the emoji", "✅x then words"),
+    ("a leading space", " ✅ Saved"),
+    ("a second space is kept in the text", "✅  Saved"),
+    ("nothing after the space", "✅ "),
+    ("an empty string", ""),
+    ("a digit that is not a keycap", "1 First step"),
+]
+write(
+    "emoji_split.json",
+    {"cases": [{"name": n, "input": text, "expect": ref.split_leading_emoji(text)} for n, text in split_inputs]},
+)
+
 html_page = "<html><head><title>Sign in</title></head><body>Please sign in</body></html>"
 class_inputs = [
     ("202 with an id is accepted", 202, '{"id":"20261204T101500-ab12cd34"}'),

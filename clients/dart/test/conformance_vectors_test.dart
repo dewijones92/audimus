@@ -151,6 +151,17 @@ void main() {
     }
   });
 
+  group('emoji split', () {
+    for (final vector in _cases(_file('emoji_split.json')['cases'])) {
+      test(vector['name']! as String, () {
+        final wanted = vector['expect']! as Map<String, Object?>;
+        final split = splitLeadingEmoji(vector['input']! as String);
+        expect(split.emoji, wanted['emoji']);
+        expect(split.text, wanted['text']);
+      });
+    }
+  });
+
   group('app name', () {
     for (final vector in _cases(_file('app_name.json')['cases'])) {
       test(vector['name']! as String, () {

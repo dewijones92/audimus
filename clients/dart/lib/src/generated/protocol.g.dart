@@ -40,6 +40,13 @@ abstract final class Protocol {
   static const int logCapacity = 400;
   static const int logMaxLineLength = 300;
   static const int logMergeWindow = 8;
+  static const int emojiAstralStart = 126976;
+  static const int emojiVariationSelector = 65039;
+  static const int emojiZeroWidthJoiner = 8205;
+  static const int emojiKeycapMark = 8419;
+  static const String emojiKeycapBases = '0123456789#*';
+  static const List<int> emojiSymbolRanges = [8592, 8703, 8960, 9215, 9312, 9471, 9632, 9727, 9728, 10175, 10496, 10623, 11008, 11263];
+  static const List<int> emojiDefaultRanges = [8986, 8987, 9193, 9196, 9200, 9200, 9203, 9203, 9725, 9726, 9748, 9749, 9800, 9811, 9855, 9855, 9875, 9875, 9889, 9889, 9898, 9899, 9917, 9918, 9924, 9925, 9934, 9934, 9940, 9940, 9962, 9962, 9970, 9971, 9973, 9973, 9978, 9978, 9981, 9981, 9989, 9989, 9994, 9995, 10024, 10024, 10060, 10060, 10062, 10062, 10067, 10069, 10071, 10071, 10133, 10135, 10160, 10160, 10175, 10175, 11035, 11036, 11088, 11088, 11093, 11093];
 }
 
 abstract final class IssueTemplate {

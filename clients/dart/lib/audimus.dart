@@ -4,6 +4,7 @@ export 'src/clock.dart';
 export 'src/config.dart';
 export 'src/crash_consent.dart';
 export 'src/drain.dart';
+export 'src/emoji.dart';
 export 'src/generated/models.g.dart';
 export 'src/generated/protocol.g.dart';
 export 'src/generated/strings.g.dart';

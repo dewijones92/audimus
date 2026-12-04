@@ -1,0 +1,164 @@
+{
+  "cases": [
+    {
+      "name": "a plain emoji",
+      "input": "🙏 Thank you",
+      "expect": {
+        "emoji": "🙏",
+        "text": "Thank you"
+      }
+    },
+    {
+      "name": "a zero width joiner sequence",
+      "input": "🧑‍💻 Developer notes",
+      "expect": {
+        "emoji": "🧑‍💻",
+        "text": "Developer notes"
+      }
+    },
+    {
+      "name": "a tag flag",
+      "input": "🏴󠁧󠁢󠁷󠁬󠁳󠁿 Cymru",
+      "expect": {
+        "emoji": "🏴󠁧󠁢󠁷󠁬󠁳󠁿",
+        "text": "Cymru"
+      }
+    },
+    {
+      "name": "a regional indicator flag",
+      "input": "🇬🇧 United Kingdom",
+      "expect": {
+        "emoji": "🇬🇧",
+        "text": "United Kingdom"
+      }
+    },
+    {
+      "name": "a keycap with a variation selector",
+      "input": "1️⃣ First step",
+      "expect": {
+        "emoji": "1️⃣",
+        "text": "First step"
+      }
+    },
+    {
+      "name": "a keycap without a variation selector",
+      "input": "#⃣ Hash",
+      "expect": {
+        "emoji": "#⃣",
+        "text": "Hash"
+      }
+    },
+    {
+      "name": "a symbol with a variation selector",
+      "input": "✏️ Your note",
+      "expect": {
+        "emoji": "✏️",
+        "text": "Your note"
+      }
+    },
+    {
+      "name": "a symbol that is an emoji by default",
+      "input": "✅ Saved",
+      "expect": {
+        "emoji": "✅",
+        "text": "Saved"
+      }
+    },
+    {
+      "name": "a skin tone modifier",
+      "input": "👍🏽 Nice",
+      "expect": {
+        "emoji": "👍🏽",
+        "text": "Nice"
+      }
+    },
+    {
+      "name": "no emoji",
+      "input": "Plain words here",
+      "expect": {
+        "emoji": "",
+        "text": "Plain words here"
+      }
+    },
+    {
+      "name": "Mandarin with no emoji",
+      "input": "你好 世界",
+      "expect": {
+        "emoji": "",
+        "text": "你好 世界"
+      }
+    },
+    {
+      "name": "a symbol without a variation selector is not an emoji",
+      "input": "✏ Your note",
+      "expect": {
+        "emoji": "",
+        "text": "✏ Your note"
+      }
+    },
+    {
+      "name": "no space after the emoji",
+      "input": "✅Saved",
+      "expect": {
+        "emoji": "",
+        "text": "✅Saved"
+      }
+    },
+    {
+      "name": "an emoji on its own",
+      "input": "✅",
+      "expect": {
+        "emoji": "",
+        "text": "✅"
+      }
+    },
+    {
+      "name": "letters stuck to the emoji",
+      "input": "✅x then words",
+      "expect": {
+        "emoji": "",
+        "text": "✅x then words"
+      }
+    },
+    {
+      "name": "a leading space",
+      "input": " ✅ Saved",
+      "expect": {
+        "emoji": "",
+        "text": " ✅ Saved"
+      }
+    },
+    {
+      "name": "a second space is kept in the text",
+      "input": "✅  Saved",
+      "expect": {
+        "emoji": "✅",
+        "text": " Saved"
+      }
+    },
+    {
+      "name": "nothing after the space",
+      "input": "✅ ",
+      "expect": {
+        "emoji": "✅",
+        "text": ""
+      }
+    },
+    {
+      "name": "an empty string",
+      "input": "",
+      "expect": {
+        "emoji": "",
+        "text": ""
+      }
+    },
+    {
+      "name": "a digit that is not a keycap",
+      "input": "1 First step",
+      "expect": {
+        "emoji": "",
+        "text": "1 First step"
+      }
+    }
+  ]
+}
