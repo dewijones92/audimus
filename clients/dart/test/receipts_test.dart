@@ -154,6 +154,71 @@ void main() {
     });
   });
 
+  group('issue link', () {
+    const github = 'https://github.com/example-org/example-app/issues/12';
+    const refused = {
+      'javascript': 'javascript:alert(1)',
+      'file': 'file:///etc/passwd',
+      'intent': 'intent://scan/#Intent;scheme=zxing;end',
+      'http': 'http://github.com/example-org/example-app/issues/12',
+      'bare host': 'github.com/example-org/example-app/issues/12',
+      'credentials': 'https://user@github.com/example-org/example-app',
+      'empty': '',
+    };
+
+    Receipt stored(Object? url) => Receipt.fromJson({
+      'key': 'k',
+      'createdAtMs': 1,
+      'state': 'live',
+      'issueUrl': url,
+    });
+
+    Receipt replied(String url, {String? known}) => Receipt(
+      key: 'k',
+      state: ReceiptState.checking,
+      createdAtMs: 1,
+      issueUrl: known,
+    ).withStatus(StatusReply(status: ReceiptStatus.live, issueUrl: url));
+
+    test('keeps a plain https link read from storage', () {
+      expect(stored(github).issueUrl, github);
+    });
+
+    test('keeps a plain https link from a server reply', () {
+      expect(replied(github).issueUrl, github);
+    });
+
+    test('trims a usable link', () {
+      expect(stored('  $github\n').issueUrl, github);
+      expect(replied('  $github\n').issueUrl, github);
+    });
+
+    for (final MapEntry(:key, :value) in refused.entries) {
+      test('drops a $key link read from storage', () {
+        expect(stored(value).issueUrl, isNull);
+      });
+
+      test('drops a $key link from a server reply', () {
+        expect(replied(value).issueUrl, isNull);
+      });
+
+      test('a $key link in a reply does not replace a good one', () {
+        expect(replied(value, known: github).issueUrl, github);
+      });
+    }
+
+    test('drops a stored link that is not a string', () {
+      expect(stored(42).issueUrl, isNull);
+    });
+
+    test('the unsafe value is never written back to storage', () {
+      expect(
+        stored(refused['javascript']).toJson().containsKey('issueUrl'),
+        isFalse,
+      );
+    });
+  });
+
   group('ReceiptBook', () {
     test('keeps only the newest up to the limit', () async {
       final book = ReceiptBook(MemoryStore(), LogBuffer());

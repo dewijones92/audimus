@@ -115,8 +115,10 @@ is output: never edit them by hand.
   `supportLink` in `protocol.v1.json`, implemented in `reference.py`
   (`support_link`) and `usableSupportUrl` in `clients/dart`, and pinned by
   `vectors/support_link.json`. The wording is `strings.support.label` and
-  `tips.support.opensInBrowser`, both taking `{app}`. The TypeScript and Kotlin
-  clients are not built yet: each must add the same helper and pass those
+  `tips.support.opensInBrowser`, both taking `{app}`. The same rule gates
+  `Receipt.issueUrl`, on read from storage and on a status reply; an unusable
+  link is dropped. The TypeScript and Kotlin clients are not built yet: each
+  must add the same helper, apply it to receipt issue links and pass those
   vectors.
 - `SheetState` is immutable. The screenshot tick always starts off. The
   diagnostics tick starts from the remembered choice.

@@ -33,13 +33,25 @@ opens is not the kit's business: it is an app's build-time choice.
 - The rule judges the text, so every language agrees. It is deliberately
   stricter than a general URL parser: internationalised hosts must be given in
   their ASCII form.
-- Proposed in the master plan.
+- The same rule gates the issue link a receipt carries. `Receipt.issueUrl` is
+  checked with `usableSupportUrl` both when a receipt is read from storage and
+  when a status reply is merged into it. A link that fails is dropped, and a bad
+  link in a reply never replaces a good one the receipt already holds. The name
+  of the rule is historical: it is the kit's one rule for a link that an app may
+  hand to the operating system.
+- Proposed in the master plan. The receipt check was proposed in a review of
+  the receipts code.
 
 ## Consequences
 
 - An app shows the button only when its own build value is usable, and takes the
   label and description from the kit.
+- A server, or a store that has been tampered with, cannot make an app open a
+  `javascript:`, `file:`, `intent:` or plain `http:` link through a receipt. An
+  app can open `Receipt.issueUrl` without checking it again.
+- A receipt's link is stored as the parsed address, so surrounding whitespace is
+  trimmed.
 - Changing the wording changes every app on the next update. Changing the rule
   starts with a vector.
 - The TypeScript and Kotlin clients must add the same helper before they are
-  used.
+  used, and must apply it to a receipt's issue link in the same two places.

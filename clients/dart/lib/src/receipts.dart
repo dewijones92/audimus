@@ -6,9 +6,12 @@ import 'generated/strings.g.dart';
 import 'log_buffer.dart';
 import 'mutex.dart';
 import 'store.dart';
+import 'support_link.dart';
 import 'text.dart';
 
 enum ReceiptState { waiting, checking, live, shipped, refused }
+
+String? _usableIssueUrl(String? url) => usableSupportUrl(url)?.toString();
 
 final class Receipt {
   const Receipt({
@@ -36,7 +39,7 @@ final class Receipt {
       createdAtMs: createdAtMs,
       reportId: readString(json, 'reportId'),
       title: readString(json, 'title'),
-      issueUrl: readString(json, 'issueUrl'),
+      issueUrl: _usableIssueUrl(readString(json, 'issueUrl')),
       issueNumber: readInt(json, 'issueNumber'),
       shippedIn: readString(json, 'shippedIn'),
     );
@@ -77,7 +80,7 @@ final class Receipt {
     createdAtMs: createdAtMs,
     reportId: reportId,
     title: title,
-    issueUrl: reply.issueUrl ?? issueUrl,
+    issueUrl: _usableIssueUrl(reply.issueUrl) ?? issueUrl,
     issueNumber: reply.issueNumber ?? issueNumber,
     shippedIn: reply.shippedIn ?? shippedIn,
   );

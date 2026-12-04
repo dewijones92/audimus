@@ -394,6 +394,26 @@ void main() {
       expect(titles, ['Newest', 'Newer', 'Older']);
     });
 
+    test('drops an unsafe issue link from a refresh', () async {
+      final rig = _Rig();
+      final result = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Please fix'),
+      );
+      await rig.client.drain(DrainTrigger.tap);
+      rig.server.statusReplies['r-${result.key}'] = const TransportResponse(
+        status: 200,
+        body: '{"status":"live","issueUrl":"javascript:alert(1)"}',
+      );
+      expect(await rig.client.refreshReceipts(), 1);
+      final receipt = (await rig.client.receipts()).single;
+      expect(receipt.state, ReceiptState.live);
+      expect(receipt.issueUrl, isNull);
+      expect(
+        rig.store.snapshot[Protocol.storageReceipts],
+        isNot(contains('javascript')),
+      );
+    });
+
     test(
       'refreshing follows a report from checking to live to shipped',
       () async {
