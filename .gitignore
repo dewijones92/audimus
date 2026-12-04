@@ -1,0 +1,9 @@
+.dart_tool/
+pubspec.lock
+node_modules/
+__pycache__/
+*.pyc
+build/
+.idea/
+.vscode/
+.DS_Store
