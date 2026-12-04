@@ -364,6 +364,45 @@ for n, repo, public, limit in url_inputs:
     cases.append(case)
 write("github_url.json", {"cases": cases})
 
+name_inputs = [
+    ("the machine id is used when there is no display name", {"app": "example-app"}, "StateError"),
+    ("a display name replaces the machine id", {"app": "example-app", "displayName": "Example App"}, "StateError"),
+    ("an empty display name falls back to the machine id", {"app": "example-app", "displayName": ""}, "StateError"),
+    ("a blank display name falls back to the machine id", {"app": "example-app", "displayName": "  \t"}, "StateError"),
+    (
+        "a display name is trimmed",
+        {"app": "example-app", "displayName": "  Example App \n"},
+        "StateError",
+    ),
+    (
+        "a display name that looks like a placeholder is not filled again",
+        {"app": "example-app", "displayName": "Odd {errorType} {app}"},
+        "StateError",
+    ),
+    (
+        "a display name may use any script",
+        {"app": "example-app", "displayName": "例のアプリ"},
+        "FormatException",
+    ),
+]
+write(
+    "app_name.json",
+    {
+        "cases": [
+            {
+                "name": n,
+                "config": config,
+                "errorType": error_type,
+                "appName": ref.app_name(config),
+                "sheetTitle": ref.sheet_title(config),
+                "crashTitle": ref.crash_title(config),
+                "crashPrefill": ref.crash_prefill(config, error_type),
+            }
+            for n, config, error_type in name_inputs
+        ]
+    },
+)
+
 html_page = "<html><head><title>Sign in</title></head><body>Please sign in</body></html>"
 class_inputs = [
     ("202 with an id is accepted", 202, '{"id":"20261204T101500-ab12cd34"}'),

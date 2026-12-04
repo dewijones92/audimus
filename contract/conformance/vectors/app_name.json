@@ -1,0 +1,87 @@
+{
+  "cases": [
+    {
+      "name": "the machine id is used when there is no display name",
+      "config": {
+        "app": "example-app"
+      },
+      "errorType": "StateError",
+      "appName": "example-app",
+      "sheetTitle": "💬 Share your thoughts about example-app",
+      "crashTitle": "💥 example-app stopped unexpectedly",
+      "crashPrefill": "💥 example-app stopped while I was… (StateError)"
+    },
+    {
+      "name": "a display name replaces the machine id",
+      "config": {
+        "app": "example-app",
+        "displayName": "Example App"
+      },
+      "errorType": "StateError",
+      "appName": "Example App",
+      "sheetTitle": "💬 Share your thoughts about Example App",
+      "crashTitle": "💥 Example App stopped unexpectedly",
+      "crashPrefill": "💥 Example App stopped while I was… (StateError)"
+    },
+    {
+      "name": "an empty display name falls back to the machine id",
+      "config": {
+        "app": "example-app",
+        "displayName": ""
+      },
+      "errorType": "StateError",
+      "appName": "example-app",
+      "sheetTitle": "💬 Share your thoughts about example-app",
+      "crashTitle": "💥 example-app stopped unexpectedly",
+      "crashPrefill": "💥 example-app stopped while I was… (StateError)"
+    },
+    {
+      "name": "a blank display name falls back to the machine id",
+      "config": {
+        "app": "example-app",
+        "displayName": "  \t"
+      },
+      "errorType": "StateError",
+      "appName": "example-app",
+      "sheetTitle": "💬 Share your thoughts about example-app",
+      "crashTitle": "💥 example-app stopped unexpectedly",
+      "crashPrefill": "💥 example-app stopped while I was… (StateError)"
+    },
+    {
+      "name": "a display name is trimmed",
+      "config": {
+        "app": "example-app",
+        "displayName": "  Example App \n"
+      },
+      "errorType": "StateError",
+      "appName": "Example App",
+      "sheetTitle": "💬 Share your thoughts about Example App",
+      "crashTitle": "💥 Example App stopped unexpectedly",
+      "crashPrefill": "💥 Example App stopped while I was… (StateError)"
+    },
+    {
+      "name": "a display name that looks like a placeholder is not filled again",
+      "config": {
+        "app": "example-app",
+        "displayName": "Odd {errorType} {app}"
+      },
+      "errorType": "StateError",
+      "appName": "Odd {errorType} {app}",
+      "sheetTitle": "💬 Share your thoughts about Odd {errorType} {app}",
+      "crashTitle": "💥 Odd {errorType} {app} stopped unexpectedly",
+      "crashPrefill": "💥 Odd {errorType} {app} stopped while I was… (StateError)"
+    },
+    {
+      "name": "a display name may use any script",
+      "config": {
+        "app": "example-app",
+        "displayName": "例のアプリ"
+      },
+      "errorType": "FormatException",
+      "appName": "例のアプリ",
+      "sheetTitle": "💬 Share your thoughts about 例のアプリ",
+      "crashTitle": "💥 例のアプリ stopped unexpectedly",
+      "crashPrefill": "💥 例のアプリ stopped while I was… (FormatException)"
+    }
+  ]
+}

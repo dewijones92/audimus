@@ -40,7 +40,7 @@ final class SheetState {
           crash == null
               ? ''
               : strings.crashPrefill(
-                app: config.app,
+                app: config.appName,
                 errorType: crash.errorType,
               ),
       email: '',
@@ -63,6 +63,11 @@ final class SheetState {
   final CrashInfo? crash;
 
   ReportKind get kind => crash == null ? ReportKind.feedback : ReportKind.crash;
+
+  String heading(AudimusStrings strings) =>
+      crash == null
+          ? strings.sheetTitle(app: config.appName)
+          : strings.crashTitle(app: config.appName);
 
   bool get keepOnPiVisible => config.trustedDevice;
 

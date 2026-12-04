@@ -1,4 +1,5 @@
 import 'generated/models.g.dart';
+import 'text.dart';
 
 final class AudimusConfig {
   const AudimusConfig({
@@ -7,6 +8,7 @@ final class AudimusConfig {
     required this.platform,
     required this.endpoint,
     required this.githubRepo,
+    this.displayName,
     this.build,
     this.osVersion,
     this.installId,
@@ -18,10 +20,16 @@ final class AudimusConfig {
   final ReportPlatform platform;
   final String endpoint;
   final String githubRepo;
+  final String? displayName;
   final String? build;
   final String? osVersion;
   final String? installId;
   final bool trustedDevice;
+
+  String get appName {
+    final shown = trimAscii(displayName ?? '');
+    return shown.isEmpty ? app : shown;
+  }
 }
 
 final class CrashInfo {

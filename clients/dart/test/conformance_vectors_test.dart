@@ -151,6 +151,33 @@ void main() {
     }
   });
 
+  group('app name', () {
+    for (final vector in _cases(_file('app_name.json')['cases'])) {
+      test(vector['name']! as String, () {
+        final raw = vector['config']! as Map<String, Object?>;
+        final config = AudimusConfig(
+          app: raw['app']! as String,
+          displayName: raw['displayName'] as String?,
+          appVersion: '1.2.3',
+          platform: ReportPlatform.android,
+          endpoint: 'https://feedback.example.net',
+          githubRepo: 'example-org/example-app',
+        );
+        const strings = AudimusStringsEn();
+        final errorType = vector['errorType']! as String;
+        expect(config.appName, vector['appName']);
+        expect(strings.sheetTitle(app: config.appName), vector['sheetTitle']);
+        expect(strings.crashTitle(app: config.appName), vector['crashTitle']);
+        final state = SheetState.open(
+          config,
+          crash: CrashInfo(errorType: errorType),
+        );
+        expect(state.note, vector['crashPrefill']);
+        expect(state.heading(strings), vector['crashTitle']);
+      });
+    }
+  });
+
   group('classification', () {
     for (final vector in _cases(_file('classification.json')['cases'])) {
       test(vector['name']! as String, () {

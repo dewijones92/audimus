@@ -12,6 +12,7 @@ GENERATED_MODELS = ROOT / "server" / "app" / "generated" / "models_generated.py"
 
 PROTOCOL = load_json(PROTOCOL_PATH)
 ISSUE = load_json(ISSUE_PATH)
+WORDING = load_json(ROOT / "contract" / "strings" / "sheet.en.json")
 ASCII_WHITESPACE = " \t\r\n\f\v"
 URL_SAFE = "!*'()"
 PLACEHOLDER = re.compile(r"\{([A-Za-z0-9_]+)\}")
@@ -75,6 +76,24 @@ def issue_body(public, ref):
         return fill(ISSUE["bodyWithoutReference"], values)
     values["reference"] = fill(ISSUE["reference"], {"ref": ref})
     return fill(ISSUE["bodyWithReference"], values)
+
+
+def app_name(config):
+    display = trim_ascii(config.get("displayName") or "")
+    return display or config["app"]
+
+
+def crash_prefill(config, error_type):
+    template = WORDING["strings"]["crash"]["prefill"]
+    return fill(template, {"app": app_name(config), "errorType": error_type})
+
+
+def sheet_title(config):
+    return fill(WORDING["strings"]["sheet"]["title"], {"app": app_name(config)})
+
+
+def crash_title(config):
+    return fill(WORDING["strings"]["crash"]["title"], {"app": app_name(config)})
 
 
 def github_url(repo, public, max_length):
@@ -226,6 +245,17 @@ def check_vectors():
     for case in vectors("github_url.json")["cases"]:
         limit = case.get("maxUrlLength", PROTOCOL["github"]["maxUrlLength"])
         expect("github url " + case["name"], github_url(case["repo"], case["public"], limit), case["url"])
+
+    for case in vectors("app_name.json")["cases"]:
+        config = case["config"]
+        expect("app name " + case["name"], app_name(config), case["appName"])
+        expect("sheet title " + case["name"], sheet_title(config), case["sheetTitle"])
+        expect("crash title " + case["name"], crash_title(config), case["crashTitle"])
+        expect(
+            "crash prefill " + case["name"],
+            crash_prefill(config, case["errorType"]),
+            case["crashPrefill"],
+        )
 
     for case in vectors("classification.json")["cases"]:
         expect("classification " + case["name"], classify(case["status"], case["body"]), case["expect"])
