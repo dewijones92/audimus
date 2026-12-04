@@ -89,6 +89,14 @@ is output: never edit them by hand.
 - Clients are headless. Storage (`AudimusStore`) and transport (`SendFunction`)
   are injected, so the core has no `dart:io` and no platform code. Optional gzip
   is injected too.
+- `AudimusConfig.app` is the machine id and is what reports and the public
+  issue's facts line carry. `displayName` is optional, and `appName` (the
+  display name, else `app`) is what any human-facing string with an `{app}`
+  placeholder must use.
+- A failed on-device save of a note throws `SaveFailedException`, whose
+  `message` is the shared `sheet.saveFailed` wording, so apps show it rather than
+  writing their own. A failed attachment save is logged and skipped; a failed
+  automatic crash save returns null.
 - `SheetState` is immutable. The screenshot tick always starts off. The
   diagnostics tick starts from the remembered choice.
 - A new client language needs: generated types, strings and constants; the

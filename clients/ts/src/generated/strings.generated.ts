@@ -18,6 +18,7 @@ export interface AudimusStrings {
   sheetNoteTooLong(values: { max: number }): string;
   readonly sheetSaved: string;
   readonly sheetSavedOffline: string;
+  readonly sheetSaveFailed: string;
   readonly sheetThanks: string;
   crashTitle(values: { app: string }): string;
   readonly crashIntro: string;
@@ -70,6 +71,7 @@ export const audimusStringsEn: AudimusStrings = {
   sheetNoteTooLong: ({ max }) => `⚠️ That's a little long. Please keep it under ${max} characters.`,
   sheetSaved: "✅ Saved, sending…",
   sheetSavedOffline: "✅ Saved on this device. It will send when there's signal.",
+  sheetSaveFailed: "⚠️ We couldn't save that. Please try again.",
   sheetThanks: "🙏 Thank you, this helps everyone.",
   crashTitle: ({ app }) => `💥 ${app} stopped unexpectedly`,
   crashIntro: "🙏 Sorry about that! A few words about what you were doing would help us fix it.",

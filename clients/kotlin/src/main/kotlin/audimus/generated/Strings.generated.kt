@@ -20,6 +20,7 @@ interface AudimusStrings {
     fun sheetNoteTooLong(max: Int): String
     val sheetSaved: String
     val sheetSavedOffline: String
+    val sheetSaveFailed: String
     val sheetThanks: String
     fun crashTitle(app: String): String
     val crashIntro: String
@@ -72,6 +73,7 @@ object AudimusStringsEn : AudimusStrings {
     override fun sheetNoteTooLong(max: Int): String = "⚠️ That's a little long. Please keep it under ${max} characters."
     override val sheetSaved: String = "✅ Saved, sending…"
     override val sheetSavedOffline: String = "✅ Saved on this device. It will send when there's signal."
+    override val sheetSaveFailed: String = "⚠️ We couldn't save that. Please try again."
     override val sheetThanks: String = "🙏 Thank you, this helps everyone."
     override fun crashTitle(app: String): String = "💥 ${app} stopped unexpectedly"
     override val crashIntro: String = "🙏 Sorry about that! A few words about what you were doing would help us fix it."

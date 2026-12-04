@@ -26,6 +26,16 @@ final class SubmitResult {
   final List<String> attachmentKeys;
 }
 
+final class SaveFailedException implements Exception {
+  const SaveFailedException(this.message, {this.cause});
+
+  final String message;
+  final Object? cause;
+
+  @override
+  String toString() => 'SaveFailedException: $message';
+}
+
 final class AudimusClient {
   AudimusClient({
     required this.config,
@@ -129,7 +139,7 @@ final class AudimusClient {
       trustedDevice: config.trustedDevice,
     );
 
-    await _outbox.put(
+    await _saveNote(
       OutboxEntry(
         key: key,
         kind: OutboxKind.note,
@@ -146,7 +156,7 @@ final class AudimusClient {
           screenshots.take(SchemaLimits.reportScreenshotsMaxItems).toList();
       for (var index = 0; index < wanted.length; index++) {
         final attachmentKey = IdempotencyKeys.screenshot(key, index + 1);
-        await _putAttachment(
+        final saved = await _putAttachment(
           parentKey: key,
           key: attachmentKey,
           kind: OutboxKind.screenshot,
@@ -159,12 +169,14 @@ final class AudimusClient {
           ),
           createdAtMs: nowMs,
         );
-        attachmentKeys.add(attachmentKey);
+        if (saved) {
+          attachmentKeys.add(attachmentKey);
+        }
       }
     }
     if (state.includeDiagnostics && diagnostics != null) {
       final attachmentKey = IdempotencyKeys.diagnostics(key);
-      await _putAttachment(
+      final saved = await _putAttachment(
         parentKey: key,
         key: attachmentKey,
         kind: OutboxKind.diagnostics,
@@ -177,10 +189,16 @@ final class AudimusClient {
         ),
         createdAtMs: nowMs,
       );
-      attachmentKeys.add(attachmentKey);
+      if (saved) {
+        attachmentKeys.add(attachmentKey);
+      }
     }
 
-    await _memory.write(state.includeDiagnostics);
+    try {
+      await _memory.write(state.includeDiagnostics);
+    } on Object catch (error) {
+      log.add('diagnostics choice not remembered: ${error.runtimeType}');
+    }
     log.add(
       'saved report $key with ${attachmentKeys.length} attachment(s) '
       'entry=${state.entryPoint.wire} kind=${state.kind.wire}',
@@ -216,15 +234,20 @@ final class AudimusClient {
       stackTrace: _stackTrace(crash),
       trustedDevice: config.trustedDevice,
     );
-    await _outbox.put(
-      OutboxEntry(
-        key: key,
-        kind: OutboxKind.note,
-        path: Protocol.pathsReports,
-        body: canonicalJson(report.toJson()),
-        createdAtMs: nowMs,
-      ),
-    );
+    try {
+      await _saveNote(
+        OutboxEntry(
+          key: key,
+          kind: OutboxKind.note,
+          path: Protocol.pathsReports,
+          body: canonicalJson(report.toJson()),
+          createdAtMs: nowMs,
+        ),
+      );
+    } on SaveFailedException {
+      log.add('automatic crash report $key not saved');
+      return null;
+    }
     log.add('saved automatic crash report $key');
     return key;
   }
@@ -288,22 +311,39 @@ final class AudimusClient {
 
   String receiptText(Receipt receipt) => receiptLine(strings, receipt);
 
-  Future<void> _putAttachment({
+  Future<void> _saveNote(OutboxEntry entry) async {
+    try {
+      await _outbox.put(entry);
+    } on Object catch (error) {
+      log.add('save failed for ${entry.key}: ${error.runtimeType}');
+      throw SaveFailedException(strings.sheetSaveFailed, cause: error);
+    }
+  }
+
+  Future<bool> _putAttachment({
     required String parentKey,
     required String key,
     required OutboxKind kind,
     required AttachmentUpload upload,
     required int createdAtMs,
-  }) => _outbox.put(
-    OutboxEntry(
-      key: key,
-      kind: kind,
-      path: Protocol.pathsAttachments,
-      body: canonicalJson(upload.toJson()),
-      createdAtMs: createdAtMs,
-      parentKey: parentKey,
-    ),
-  );
+  }) async {
+    try {
+      await _outbox.put(
+        OutboxEntry(
+          key: key,
+          kind: kind,
+          path: Protocol.pathsAttachments,
+          body: canonicalJson(upload.toJson()),
+          createdAtMs: createdAtMs,
+          parentKey: parentKey,
+        ),
+      );
+      return true;
+    } on Object catch (error) {
+      log.add('attachment $key not saved: ${error.runtimeType}');
+      return false;
+    }
+  }
 
   String? _stackTrace(CrashInfo? crash) {
     final trace = crash?.stackTrace;

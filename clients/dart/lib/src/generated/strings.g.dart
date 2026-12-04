@@ -20,6 +20,7 @@ abstract interface class AudimusStrings {
   String sheetNoteTooLong({required int max});
   String get sheetSaved;
   String get sheetSavedOffline;
+  String get sheetSaveFailed;
   String get sheetThanks;
   String crashTitle({required String app});
   String get crashIntro;
@@ -111,6 +112,9 @@ final class AudimusStringsEn implements AudimusStrings {
 
   @override
   String get sheetSavedOffline => '✅ Saved on this device. It will send when there\'s signal.';
+
+  @override
+  String get sheetSaveFailed => '⚠️ We couldn\'t save that. Please try again.';
 
   @override
   String get sheetThanks => '🙏 Thank you, this helps everyone.';
