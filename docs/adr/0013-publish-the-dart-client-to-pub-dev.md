@@ -32,7 +32,7 @@ this repository, next to the contract it is generated from.
   2. Add a matching entry at the top of `clients/dart/CHANGELOG.md`.
   3. Run the checks listed in `CLAUDE.md`, then `dart pub publish --dry-run`.
   4. Tag the commit that was published.
-- This was proposed in review of the client, not decided by the owner.
+- Proposed in a review of the Dart client. The owner has not decided it.
 
 ## Consequences
 
@@ -41,6 +41,8 @@ this repository, next to the contract it is generated from.
   checklist matter.
 - The package is a public promise. Wording that overclaims, such as "never
   lost", stays on pub.dev for as long as that version exists.
+- pub.dev also scores dartdoc coverage of the public API. The no-code-comments
+  rule in `CLAUDE.md` gives that score up.
 - Until the version rule is decided, an app cannot tell from the package version
   alone which contract version it speaks.
 - Moving to CI publishing later needs a workflow, a tag format, and publisher

@@ -16,7 +16,8 @@ and a flat battery from tight loops.
 - A note is written to the store before any request. The note is written first
   and its attachments after.
 - An entry is deleted only on a 2xx whose JSON body has a non-empty string `id`,
-  or on a final JSON refusal (ADR 5). Resending after a lost reply is safe because every request carries an
+  on a final JSON refusal (ADR 5), or, for an attachment, when its note was
+  refused. Resending after a lost reply is safe because every request carries an
   `Idempotency-Key` and the server answers a repeat with the same report.
 - Drain order: notes before attachments, newest first, ties broken by key in code
   point order. An attachment is eligible only once its note has left the outbox.
@@ -42,4 +43,4 @@ and a flat battery from tight loops.
   own server may say no for good (ADR 5).
 - The crash flow writes the note and then its attachments in separate steps, so
   a crash between them can leave a note without its attachments. The note is
-  never lost.
+  kept.

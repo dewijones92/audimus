@@ -57,7 +57,7 @@ they sent.
 - **Honest wording.** What the screen says is what happens.
 - **Keep every note until the server answers.** Disk first. A note is deleted
   only when the server accepts it or refuses it for good, and a refused note
-  shows as refused in the person's receipts.
+  shows as refused among the person's newest 200 receipts.
 - **One source of truth.** The contract is written once and generated
   everywhere. Hand-edited copies are a bug.
 - **Kind to the person using it.** Plain words, friendly tone, UK spelling.

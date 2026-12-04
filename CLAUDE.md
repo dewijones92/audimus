@@ -64,9 +64,9 @@ is output: never edit them by hand.
 ## Behaviour that is easy to get wrong
 
 - **Disk first.** A note is written to the store before any request. It is
-  deleted only after a 2xx whose JSON body has a non-empty string `id`, or after
-  a final JSON refusal (next point). Any other 2xx (a sign-in page, a proxy
-  "OK") means not yet.
+  deleted only after a 2xx whose JSON body has a non-empty string `id`, after a
+  final JSON refusal (next point), or, for an attachment, when its note was
+  refused. Any other 2xx (a sign-in page, a proxy "OK") means not yet.
 - **Only our server can say no for good.** A 4xx is final only when the body is
   JSON with a string `refused` field, and the status is not 404, 408, 425 or
   429. A bare 413 from a proxy is kept and retried.
@@ -140,6 +140,7 @@ is output: never edit them by hand.
 python3 tools/gen/generate.py --check
 python3 tools/gen/lint.py
 cd clients/dart && dart format --output=none --set-exit-if-changed . && dart analyze --fatal-infos && dart test
+cd clients/dart && dart run example/main.dart < /dev/null
 ```
 
 CI runs the same. Format is `dart format` at its default 80 columns; keep

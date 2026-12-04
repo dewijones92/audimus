@@ -4,7 +4,8 @@ A headless Dart client for in-app feedback and crash reports. A person writes a
 note, optionally adds a screenshot or diagnostics, and the client saves it to the
 device first and keeps trying to send it. There is no cap on attempts. The saved
 copy is removed only when the server accepts the note or refuses it for good, and
-a refused note stays in `receipts()` as refused, so your app can tell the person.
+a refused note stays in `receipts()` as refused, among the newest 200 receipts,
+so your app can tell the person.
 
 The client is headless: it has no user interface, no `dart:io` and no platform
 code. Your app supplies three things:
@@ -26,6 +27,11 @@ questions, so your app must do these:
 - **Say that notes are public.** A note becomes a public GitHub issue. Whenever
   `SheetState.publicNoticeRequired` is true, show `client.strings.sheetPublicNotice`
   on the sheet before the person can send.
+- **Show the keep-private tick.** Whenever `SheetState.keepOnPiVisible` is true,
+  show a tick labelled `client.strings.sheetKeepOnPi` and pass its result to
+  `withKeepOnPi`. It starts on for a trusted device, and while it is on the
+  public notice is not required, so the person must be able to see it and turn
+  it off.
 - **Ask before sending crash reports automatically.** Call
   `shouldAskCrashQuestion()` and, if it is true, ask once with the `askOnce`
   wording (`askOnceQuestion`, `askOnceDetail`, `askOnceYes`, `askOnceNo`), then
@@ -42,6 +48,10 @@ questions, so your app must do these:
   `submit` as well: they are saved only when their tick is on.
 - **Show a failed save.** `submit` throws a `SaveFailedException` when the note
   could not be saved to the device. Show its `message`: the note was not kept.
+- **Keep one client.** Only one `drain` runs at a time. A second `drain` that
+  starts while another is running stops at once with `DrainStop.alreadyRunning`
+  and sends nothing. The guard belongs to the client, which is why your app
+  keeps one client for its whole life.
 
 ## Usage
 
@@ -96,8 +106,9 @@ note has been accepted. Run `drain` again on `DrainTrigger.launch`,
 offline still get out.
 
 `receipts()` lists what has become of each note. A note that has been accepted
-stays at "checking" until you call `refreshReceipts()`, which asks the server how
-it is getting on, so call it when the person opens the list of their notes.
+stays at "checking" until `refreshReceipts()` learns more. That call asks the
+server how the note is getting on, and a status of queued, held or unknown still
+reads as "checking", so call it when the person opens the list of their notes.
 `receiptText(receipt)` gives the wording to show for each one.
 
 For tests, `MemoryStore` is an in-memory `AudimusStore`.
