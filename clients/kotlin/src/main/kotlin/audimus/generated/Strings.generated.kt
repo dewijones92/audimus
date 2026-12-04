@@ -45,12 +45,14 @@ interface AudimusStrings {
     val receiptLive: String
     fun receiptShipped(version: String): String
     val receiptRefused: String
+    fun supportLabel(app: String): String
     val tipSheetNotePlaceholder: String
     val tipSheetEmailPlaceholder: String
     fun tipSheetRemoveItem(item: String): String
     val tipSheetGithubHint: String
     val tipSheetCloseLabel: String
     val tipReceiptOpenIssue: String
+    fun tipSupportOpensInBrowser(app: String): String
 }
 
 object AudimusStringsEn : AudimusStrings {
@@ -98,10 +100,12 @@ object AudimusStringsEn : AudimusStrings {
     override val receiptLive: String = "✅ Posted! 🎉 Follow it here"
     override fun receiptShipped(version: String): String = "🚀 Shipped in v${version}, thanks to you!"
     override val receiptRefused: String = "🙁 Sorry, we couldn't accept that one."
+    override fun supportLabel(app: String): String = "❤️ Support ${app}"
     override val tipSheetNotePlaceholder: String = "What would you like to tell us?"
     override val tipSheetEmailPlaceholder: String = "name@example.com"
     override fun tipSheetRemoveItem(item: String): String = "Remove ${item} from this note"
     override val tipSheetGithubHint: String = "Opens GitHub with your note filled in, so you can post it under your own name. Diagnostics and screenshots are never included."
     override val tipSheetCloseLabel: String = "Close feedback"
     override val tipReceiptOpenIssue: String = "Open the issue on GitHub"
+    override fun tipSupportOpensInBrowser(app: String): String = "Opens a page in your browser where you can support ${app}."
 }

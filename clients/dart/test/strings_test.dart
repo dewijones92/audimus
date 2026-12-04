@@ -60,12 +60,15 @@ final Map<String, String Function()> _actual = {
   'strings.receipt.live': () => _s.receiptLive,
   'strings.receipt.shipped': () => _s.receiptShipped(version: '1.4.0'),
   'strings.receipt.refused': () => _s.receiptRefused,
+  'strings.support.label': () => _s.supportLabel(app: 'Demo'),
   'tips.sheet.notePlaceholder': () => _s.tipSheetNotePlaceholder,
   'tips.sheet.emailPlaceholder': () => _s.tipSheetEmailPlaceholder,
   'tips.sheet.removeItem': () => _s.tipSheetRemoveItem(item: 'Piece'),
   'tips.sheet.githubHint': () => _s.tipSheetGithubHint,
   'tips.sheet.closeLabel': () => _s.tipSheetCloseLabel,
   'tips.receipt.openIssue': () => _s.tipReceiptOpenIssue,
+  'tips.support.opensInBrowser':
+      () => _s.tipSupportOpensInBrowser(app: 'Demo'),
 };
 
 Map<String, String> _leaves(Map<String, Object?> node, [String prefix = '']) {

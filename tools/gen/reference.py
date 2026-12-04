@@ -97,6 +97,14 @@ def crash_title(config):
     return fill(WORDING["strings"]["crash"]["title"], {"app": app_name(config)})
 
 
+def support_label(config):
+    return fill(WORDING["strings"]["support"]["label"], {"app": app_name(config)})
+
+
+def support_hint(config):
+    return fill(WORDING["tips"]["support"]["opensInBrowser"], {"app": app_name(config)})
+
+
 def github_url(repo, public, max_length):
     base = fill(PROTOCOL["github"]["newIssueUrl"], {"repo": repo})
     title = title_from_note(public["note"])
@@ -257,6 +265,8 @@ def check_vectors():
             crash_prefill(config, case["errorType"]),
             case["crashPrefill"],
         )
+        expect("support label " + case["name"], support_label(config), case["supportLabel"])
+        expect("support hint " + case["name"], support_hint(config), case["supportHint"])
 
     for case in vectors("emoji_split.json")["cases"]:
         expect("emoji split " + case["name"], split_leading_emoji(case["input"]), case["expect"])

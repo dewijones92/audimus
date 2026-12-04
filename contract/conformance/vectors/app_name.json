@@ -9,7 +9,9 @@
       "appName": "example-app",
       "sheetTitle": "💬 Share your thoughts about example-app",
       "crashTitle": "💥 example-app stopped unexpectedly",
-      "crashPrefill": "💥 example-app stopped while I was… (StateError)"
+      "crashPrefill": "💥 example-app stopped while I was… (StateError)",
+      "supportLabel": "❤️ Support example-app",
+      "supportHint": "Opens a page in your browser where you can support example-app."
     },
     {
       "name": "a display name replaces the machine id",
@@ -21,7 +23,9 @@
       "appName": "Example App",
       "sheetTitle": "💬 Share your thoughts about Example App",
       "crashTitle": "💥 Example App stopped unexpectedly",
-      "crashPrefill": "💥 Example App stopped while I was… (StateError)"
+      "crashPrefill": "💥 Example App stopped while I was… (StateError)",
+      "supportLabel": "❤️ Support Example App",
+      "supportHint": "Opens a page in your browser where you can support Example App."
     },
     {
       "name": "an empty display name falls back to the machine id",
@@ -33,7 +37,9 @@
       "appName": "example-app",
       "sheetTitle": "💬 Share your thoughts about example-app",
       "crashTitle": "💥 example-app stopped unexpectedly",
-      "crashPrefill": "💥 example-app stopped while I was… (StateError)"
+      "crashPrefill": "💥 example-app stopped while I was… (StateError)",
+      "supportLabel": "❤️ Support example-app",
+      "supportHint": "Opens a page in your browser where you can support example-app."
     },
     {
       "name": "a blank display name falls back to the machine id",
@@ -45,7 +51,9 @@
       "appName": "example-app",
       "sheetTitle": "💬 Share your thoughts about example-app",
       "crashTitle": "💥 example-app stopped unexpectedly",
-      "crashPrefill": "💥 example-app stopped while I was… (StateError)"
+      "crashPrefill": "💥 example-app stopped while I was… (StateError)",
+      "supportLabel": "❤️ Support example-app",
+      "supportHint": "Opens a page in your browser where you can support example-app."
     },
     {
       "name": "a display name is trimmed",
@@ -57,7 +65,9 @@
       "appName": "Example App",
       "sheetTitle": "💬 Share your thoughts about Example App",
       "crashTitle": "💥 Example App stopped unexpectedly",
-      "crashPrefill": "💥 Example App stopped while I was… (StateError)"
+      "crashPrefill": "💥 Example App stopped while I was… (StateError)",
+      "supportLabel": "❤️ Support Example App",
+      "supportHint": "Opens a page in your browser where you can support Example App."
     },
     {
       "name": "a display name that looks like a placeholder is not filled again",
@@ -69,7 +79,9 @@
       "appName": "Odd {errorType} {app}",
       "sheetTitle": "💬 Share your thoughts about Odd {errorType} {app}",
       "crashTitle": "💥 Odd {errorType} {app} stopped unexpectedly",
-      "crashPrefill": "💥 Odd {errorType} {app} stopped while I was… (StateError)"
+      "crashPrefill": "💥 Odd {errorType} {app} stopped while I was… (StateError)",
+      "supportLabel": "❤️ Support Odd {errorType} {app}",
+      "supportHint": "Opens a page in your browser where you can support Odd {errorType} {app}."
     },
     {
       "name": "a display name may use any script",
@@ -81,7 +93,9 @@
       "appName": "例のアプリ",
       "sheetTitle": "💬 Share your thoughts about 例のアプリ",
       "crashTitle": "💥 例のアプリ stopped unexpectedly",
-      "crashPrefill": "💥 例のアプリ stopped while I was… (FormatException)"
+      "crashPrefill": "💥 例のアプリ stopped while I was… (FormatException)",
+      "supportLabel": "❤️ Support 例のアプリ",
+      "supportHint": "Opens a page in your browser where you can support 例のアプリ."
     }
   ]
 }

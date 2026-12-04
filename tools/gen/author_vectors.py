@@ -397,6 +397,8 @@ write(
                 "sheetTitle": ref.sheet_title(config),
                 "crashTitle": ref.crash_title(config),
                 "crashPrefill": ref.crash_prefill(config, error_type),
+                "supportLabel": ref.support_label(config),
+                "supportHint": ref.support_hint(config),
             }
             for n, config, error_type in name_inputs
         ]

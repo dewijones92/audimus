@@ -179,6 +179,14 @@ void main() {
         expect(config.appName, vector['appName']);
         expect(strings.sheetTitle(app: config.appName), vector['sheetTitle']);
         expect(strings.crashTitle(app: config.appName), vector['crashTitle']);
+        expect(
+          strings.supportLabel(app: config.appName),
+          vector['supportLabel'],
+        );
+        expect(
+          strings.tipSupportOpensInBrowser(app: config.appName),
+          vector['supportHint'],
+        );
         final state = SheetState.open(
           config,
           crash: CrashInfo(errorType: errorType),

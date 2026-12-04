@@ -62,6 +62,9 @@
       "live": "✅ Posted! 🎉 Follow it here",
       "shipped": "🚀 Shipped in v{version}, thanks to you!",
       "refused": "🙁 Sorry, we couldn't accept that one."
+    },
+    "support": {
+      "label": "❤️ Support {app}"
     }
   },
   "tips": {
@@ -74,6 +77,9 @@
     },
     "receipt": {
       "openIssue": "Open the issue on GitHub"
+    },
+    "support": {
+      "opensInBrowser": "Opens a page in your browser where you can support {app}."
     }
   }
 }

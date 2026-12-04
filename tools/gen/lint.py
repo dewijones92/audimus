@@ -26,6 +26,8 @@ REQUIRED_PLACEHOLDERS = {
     ("strings", "outbox", "waitingLong"): {"count"},
     ("strings", "receipt", "shipped"): {"version"},
     ("tips", "sheet", "removeItem"): {"item"},
+    ("strings", "support", "label"): {"app"},
+    ("tips", "support", "opensInBrowser"): {"app"},
 }
 
 REQUIRED_PHRASES = {
@@ -34,6 +36,8 @@ REQUIRED_PHRASES = {
     ("strings", "sheet", "keepOnPi"): ("Keep this one on my Pi",),
     ("strings", "receipt", "checking"): ("Having a quick check first",),
     ("strings", "askOnce", "question"): ("Send crash reports automatically",),
+    ("strings", "support", "label"): ("Support",),
+    ("tips", "support", "opensInBrowser"): ("in your browser",),
 }
 
 TEXT_SUFFIXES = {

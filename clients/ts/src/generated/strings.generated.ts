@@ -43,12 +43,14 @@ export interface AudimusStrings {
   readonly receiptLive: string;
   receiptShipped(values: { version: string }): string;
   readonly receiptRefused: string;
+  supportLabel(values: { app: string }): string;
   readonly tipSheetNotePlaceholder: string;
   readonly tipSheetEmailPlaceholder: string;
   tipSheetRemoveItem(values: { item: string }): string;
   readonly tipSheetGithubHint: string;
   readonly tipSheetCloseLabel: string;
   readonly tipReceiptOpenIssue: string;
+  tipSupportOpensInBrowser(values: { app: string }): string;
 }
 
 export const audimusStringsEn: AudimusStrings = {
@@ -96,10 +98,12 @@ export const audimusStringsEn: AudimusStrings = {
   receiptLive: "✅ Posted! 🎉 Follow it here",
   receiptShipped: ({ version }) => `🚀 Shipped in v${version}, thanks to you!`,
   receiptRefused: "🙁 Sorry, we couldn't accept that one.",
+  supportLabel: ({ app }) => `❤️ Support ${app}`,
   tipSheetNotePlaceholder: "What would you like to tell us?",
   tipSheetEmailPlaceholder: "name@example.com",
   tipSheetRemoveItem: ({ item }) => `Remove ${item} from this note`,
   tipSheetGithubHint: "Opens GitHub with your note filled in, so you can post it under your own name. Diagnostics and screenshots are never included.",
   tipSheetCloseLabel: "Close feedback",
   tipReceiptOpenIssue: "Open the issue on GitHub",
+  tipSupportOpensInBrowser: ({ app }) => `Opens a page in your browser where you can support ${app}.`,
 };

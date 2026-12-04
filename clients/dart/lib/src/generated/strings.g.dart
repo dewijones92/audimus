@@ -45,12 +45,14 @@ abstract interface class AudimusStrings {
   String get receiptLive;
   String receiptShipped({required String version});
   String get receiptRefused;
+  String supportLabel({required String app});
   String get tipSheetNotePlaceholder;
   String get tipSheetEmailPlaceholder;
   String tipSheetRemoveItem({required String item});
   String get tipSheetGithubHint;
   String get tipSheetCloseLabel;
   String get tipReceiptOpenIssue;
+  String tipSupportOpensInBrowser({required String app});
 }
 
 final class AudimusStringsEn implements AudimusStrings {
@@ -189,6 +191,9 @@ final class AudimusStringsEn implements AudimusStrings {
   String get receiptRefused => '🙁 Sorry, we couldn\'t accept that one.';
 
   @override
+  String supportLabel({required String app}) => '❤️ Support ${app}';
+
+  @override
   String get tipSheetNotePlaceholder => 'What would you like to tell us?';
 
   @override
@@ -205,4 +210,7 @@ final class AudimusStringsEn implements AudimusStrings {
 
   @override
   String get tipReceiptOpenIssue => 'Open the issue on GitHub';
+
+  @override
+  String tipSupportOpensInBrowser({required String app}) => 'Opens a page in your browser where you can support ${app}.';
 }
