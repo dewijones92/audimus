@@ -99,31 +99,51 @@ String githubNewIssueUrl(String repo, PublicReport report, int maxLength) {
   final title = titleFromNote(report.note);
   final note = trimAscii(report.note);
 
-  String urlFor(String text) {
-    final body = issueBody(report.withNote(text), null);
-    return '$base?${Protocol.githubTitleParam}=${Uri.encodeComponent(title)}'
+  String urlFor(String titleText, String noteText) {
+    final body = issueBody(report.withNote(noteText), null);
+    return '$base?${Protocol.githubTitleParam}='
+        '${Uri.encodeComponent(titleText)}'
         '&${Protocol.githubBodyParam}=${Uri.encodeComponent(body)}';
   }
 
-  final full = urlFor(note);
+  String cut(String text, int count) =>
+      trimAsciiEnd(takeCodePoints(text, count)) + IssueTemplate.ellipsis;
+
+  int largestFitting(int limit, bool Function(int count) fits) {
+    var low = 0;
+    var high = limit;
+    while (low < high) {
+      final middle = (low + high + 1) ~/ 2;
+      if (fits(middle)) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return low;
+  }
+
+  final full = urlFor(title, note);
   if (full.length <= maxLength) {
     return full;
   }
 
-  final runes = note.runes.toList();
-  String cut(int count) =>
-      trimAsciiEnd(String.fromCharCodes(runes.sublist(0, count))) +
-      IssueTemplate.ellipsis;
-
-  var low = 0;
-  var high = runes.length;
-  while (low < high) {
-    final middle = (low + high + 1) ~/ 2;
-    if (urlFor(cut(middle)).length <= maxLength) {
-      low = middle;
-    } else {
-      high = middle - 1;
-    }
+  if (urlFor(title, cut(note, 0)).length <= maxLength) {
+    final kept = largestFitting(
+      codePointCount(note),
+      (count) => urlFor(title, cut(note, count)).length <= maxLength,
+    );
+    return urlFor(title, cut(note, kept));
   }
-  return urlFor(cut(low));
+
+  final bareNote = cut(note, 0);
+  if (urlFor(cut(title, 0), bareNote).length > maxLength) {
+    return base;
+  }
+
+  final kept = largestFitting(
+    codePointCount(title),
+    (count) => urlFor(cut(title, count), bareNote).length <= maxLength,
+  );
+  return urlFor(cut(title, kept), bareNote);
 }

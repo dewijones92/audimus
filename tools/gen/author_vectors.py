@@ -324,6 +324,35 @@ url_inputs = [
         {"note": "éàü" * 80, "app": "example-app", "appVersion": "1.2.3", "platform": "ios"},
         300,
     ),
+    (
+        "a long Mandarin note is cut on a whole character, title included",
+        "example-org/example-app",
+        {"note": "你好世界很高兴见到你" * 30, "app": "example-app", "appVersion": "1.2.3", "platform": "web"},
+        300,
+    ),
+    (
+        "an emoji heavy first line is cut without splitting a surrogate pair",
+        "example-org/example-app",
+        {"note": "\U0001F389\U0001F680\U0001F600" * 40, "app": "example-app", "appVersion": "1.2.3", "platform": "android"},
+        300,
+    ),
+    (
+        "a short title and a long emoji body cut only the body",
+        "example-org/example-app",
+        {
+            "note": "Great app\n" + "\U0001F389\U0001F680\U0001F600" * 40,
+            "app": "example-app",
+            "appVersion": "1.2.3",
+            "platform": "android",
+        },
+        300,
+    ),
+    (
+        "a limit too small for any note returns the bare new issue link",
+        "example-org/example-app",
+        {"note": "Too fast", "app": "example-app", "appVersion": "2.0.0", "platform": "web"},
+        60,
+    ),
 ]
 cases = []
 for n, repo, public, limit in url_inputs:

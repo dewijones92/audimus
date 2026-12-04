@@ -58,7 +58,55 @@
         "platform": "ios"
       },
       "maxUrlLength": 300,
-      "url": "https://github.com/example-org/example-app/issues/new?title=%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%E2%80%A6&body=%E2%80%A6%0A%0Aexample-app%201.2.3%20%C2%B7%20ios"
+      "url": "https://github.com/example-org/example-app/issues/new?title=%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%E2%80%A6&body=%E2%80%A6%0A%0Aexample-app%201.2.3%20%C2%B7%20ios"
+    },
+    {
+      "name": "a long Mandarin note is cut on a whole character, title included",
+      "repo": "example-org/example-app",
+      "public": {
+        "note": "你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你你好世界很高兴见到你",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "web"
+      },
+      "maxUrlLength": 300,
+      "url": "https://github.com/example-org/example-app/issues/new?title=%E4%BD%A0%E5%A5%BD%E4%B8%96%E7%95%8C%E5%BE%88%E9%AB%98%E5%85%B4%E8%A7%81%E5%88%B0%E4%BD%A0%E4%BD%A0%E5%A5%BD%E4%B8%96%E7%95%8C%E5%BE%88%E9%AB%98%E5%85%B4%E8%A7%81%E5%88%B0%E2%80%A6&body=%E2%80%A6%0A%0Aexample-app%201.2.3%20%C2%B7%20web"
+    },
+    {
+      "name": "an emoji heavy first line is cut without splitting a surrogate pair",
+      "repo": "example-org/example-app",
+      "public": {
+        "note": "🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "android"
+      },
+      "maxUrlLength": 300,
+      "url": "https://github.com/example-org/example-app/issues/new?title=%F0%9F%8E%89%F0%9F%9A%80%F0%9F%98%80%F0%9F%8E%89%F0%9F%9A%80%F0%9F%98%80%F0%9F%8E%89%F0%9F%9A%80%F0%9F%98%80%F0%9F%8E%89%F0%9F%9A%80%F0%9F%98%80%F0%9F%8E%89%F0%9F%9A%80%E2%80%A6&body=%E2%80%A6%0A%0Aexample-app%201.2.3%20%C2%B7%20android"
+    },
+    {
+      "name": "a short title and a long emoji body cut only the body",
+      "repo": "example-org/example-app",
+      "public": {
+        "note": "Great app\n🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀🎉🚀😀",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "android"
+      },
+      "maxUrlLength": 300,
+      "url": "https://github.com/example-org/example-app/issues/new?title=Great%20app&body=Great%20app%0A%F0%9F%8E%89%F0%9F%9A%80%F0%9F%98%80%F0%9F%8E%89%F0%9F%9A%80%F0%9F%98%80%F0%9F%8E%89%F0%9F%9A%80%F0%9F%98%80%F0%9F%8E%89%F0%9F%9A%80%F0%9F%98%80%F0%9F%8E%89%E2%80%A6%0A%0Aexample-app%201.2.3%20%C2%B7%20android"
+    },
+    {
+      "name": "a limit too small for any note returns the bare new issue link",
+      "repo": "example-org/example-app",
+      "public": {
+        "note": "Too fast",
+        "app": "example-app",
+        "appVersion": "2.0.0",
+        "platform": "web"
+      },
+      "maxUrlLength": 60,
+      "url": "https://github.com/example-org/example-app/issues/new"
     }
   ]
 }

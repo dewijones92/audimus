@@ -82,29 +82,41 @@ def github_url(repo, public, max_length):
     title = title_from_note(public["note"])
     note = trim_ascii(public["note"])
 
-    def url_for(text):
-        body = issue_body(dict(public, note=text), None)
+    def url_for(title_text, note_text):
+        body = issue_body(dict(public, note=note_text), None)
         github = PROTOCOL["github"]
         return (
-            f"{base}?{github['titleParam']}={quote(title, safe=URL_SAFE)}"
+            f"{base}?{github['titleParam']}={quote(title_text, safe=URL_SAFE)}"
             f"&{github['bodyParam']}={quote(body, safe=URL_SAFE)}"
         )
 
-    full = url_for(note)
+    def cut(text, count):
+        return trim_ascii_end(text[:count]) + ISSUE["ellipsis"]
+
+    def largest_fitting(limit, fits):
+        low, high = 0, limit
+        while low < high:
+            middle = (low + high + 1) // 2
+            if fits(middle):
+                low = middle
+            else:
+                high = middle - 1
+        return low
+
+    full = url_for(title, note)
     if len(full) <= max_length:
         return full
 
-    def cut(count):
-        return trim_ascii_end(note[:count]) + ISSUE["ellipsis"]
+    if len(url_for(title, cut(note, 0))) <= max_length:
+        kept = largest_fitting(len(note), lambda count: len(url_for(title, cut(note, count))) <= max_length)
+        return url_for(title, cut(note, kept))
 
-    low, high = 0, len(note)
-    while low < high:
-        middle = (low + high + 1) // 2
-        if len(url_for(cut(middle))) <= max_length:
-            low = middle
-        else:
-            high = middle - 1
-    return url_for(cut(low))
+    bare_note = cut(note, 0)
+    if len(url_for(cut(title, 0), bare_note)) > max_length:
+        return base
+
+    kept = largest_fitting(len(title), lambda count: len(url_for(cut(title, count), bare_note)) <= max_length)
+    return url_for(cut(title, kept), bare_note)
 
 
 def timeout_seconds(size):
