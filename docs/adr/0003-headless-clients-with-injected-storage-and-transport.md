@@ -18,8 +18,9 @@ to send, when to stop) is the same everywhere.
 - The client owns the behaviour: the outbox, the drain loop, receipts, the sheet
   state, the crash flow and the issue text. The app owns only how bytes reach a
   disk and a server.
-- Clients in other languages follow the same shape and prove it with the shared
-  conformance kit (ADR 11).
+- Clients in other languages are to follow the same shape and prove it with the
+  shared conformance kit (ADR 11). Only the Dart client exists today, and CI runs
+  it against the kit.
 - This was proposed in the master plan.
 
 ## Consequences

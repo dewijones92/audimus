@@ -73,9 +73,11 @@ dart pub get
 dart test
 ```
 
-The shared test vectors and scenarios in `contract/conformance/` are how every
-client proves it behaves the same way. They are plain JSON, so a client in any
-language can run them.
+The shared test vectors and scenarios in `contract/conformance/` are how a client
+proves it behaves the same way. They are plain JSON, so a client in any language
+can run them. Today CI runs them against the Dart client. The TypeScript and
+Kotlin output is generated and checked for drift, and will run them when those
+clients are built.
 
 ## Using it
 

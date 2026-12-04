@@ -29,4 +29,5 @@ whether the note was kept. Treating any of those as final loses notes.
   all keep the note.
 - The server must send `{"refused": "<reason>"}` to refuse a note for good.
 - The vectors in `contract/conformance/vectors/classification.json` and the
-  scenarios for each case pin this down for every client.
+  scenarios for each case pin this down. CI runs the Dart client against them;
+  other clients are to do the same when they are built.
