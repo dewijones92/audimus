@@ -18,3 +18,4 @@ same change as the code (see `CLAUDE.md`).
 | 10 | [Wording rules: emoji first, plain tips, UK spelling](0010-wording-rules.md) | Accepted |
 | 11 | [A conformance kit of vectors and scenarios](0011-conformance-vectors-and-scenarios.md) | Accepted |
 | 12 | [One support link rule and one set of wording](0012-one-support-link-rule-and-wording.md) | Accepted |
+| 13 | [Publishing the Dart client to pub.dev](0013-publish-the-dart-client-to-pub-dev.md) | Proposed |
