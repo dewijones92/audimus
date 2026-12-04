@@ -1,0 +1,28 @@
+{
+  "name": "a 413 from a proxy keeps and retries",
+  "description": "A proxy in front of the server refuses a body that is too large with an HTML page. That is not our server speaking, so it is not final: the note is kept and tried again once the limit has been raised.",
+  "steps": [
+    { "op": "submit", "note": "A long note that a proxy does not like" },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": {
+            "status": 413,
+            "headers": { "Content-Type": "text/html" },
+            "body": "<html><h1>413 Request Entity Too Large</h1></html>"
+          }
+        }
+      ]
+    },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 }
+    },
+    { "op": "expect", "outbox": 1, "serverReports": 0, "receipts": ["waiting"] },
+    { "op": "server", "script": [] },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "serverReports": 1, "outbox": 0 }
+  ]
+}

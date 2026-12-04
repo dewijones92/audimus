@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "name": "a note with a reference",
+      "public": {
+        "note": "The Welsh lessons are great",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "android"
+      },
+      "ref": "fb_7K2M9Q",
+      "title": "The Welsh lessons are great",
+      "body": "The Welsh lessons are great\n\nexample-app 1.2.3 · android\n\n🔖 fb_7K2M9Q"
+    },
+    {
+      "name": "a note about an item uses its title",
+      "public": {
+        "note": "This piece is too fast",
+        "app": "example-app",
+        "appVersion": "2.0.0",
+        "platform": "web",
+        "item": {
+          "kind": "piece",
+          "id": "p-42",
+          "title": "Gran Vals"
+        }
+      },
+      "ref": "fb_AB12CD",
+      "title": "This piece is too fast",
+      "body": "This piece is too fast\n\nexample-app 2.0.0 · web · Gran Vals\n\n🔖 fb_AB12CD"
+    },
+    {
+      "name": "an item with no title falls back to its id",
+      "public": {
+        "note": "Cannot play this",
+        "app": "example-app",
+        "appVersion": "2.0.0",
+        "platform": "ios",
+        "item": {
+          "kind": "video",
+          "id": "v-9"
+        }
+      },
+      "ref": "fb_ZZ99YY",
+      "title": "Cannot play this",
+      "body": "Cannot play this\n\nexample-app 2.0.0 · ios · v-9\n\n🔖 fb_ZZ99YY"
+    },
+    {
+      "name": "an empty item adds nothing",
+      "public": {
+        "note": "Hello",
+        "app": "example-app",
+        "appVersion": "1.0.0",
+        "platform": "desktop",
+        "item": {
+          "kind": "piece"
+        }
+      },
+      "ref": "fb_000000",
+      "title": "Hello",
+      "body": "Hello\n\nexample-app 1.0.0 · desktop\n\n🔖 fb_000000"
+    },
+    {
+      "name": "braces in the note are left alone",
+      "public": {
+        "note": "Use {ref} and {app} please",
+        "app": "example-app",
+        "appVersion": "1.0.0",
+        "platform": "other"
+      },
+      "ref": "fb_BRACE1",
+      "title": "Use {ref} and {app} please",
+      "body": "Use {ref} and {app} please\n\nexample-app 1.0.0 · other\n\n🔖 fb_BRACE1"
+    },
+    {
+      "name": "a multi line note is trimmed but not changed inside",
+      "public": {
+        "note": "\n  First\n\nSecond line\n\n",
+        "app": "example-app",
+        "appVersion": "1.0.0",
+        "platform": "android"
+      },
+      "ref": "fb_LINES1",
+      "title": "First",
+      "body": "First\n\nSecond line\n\nexample-app 1.0.0 · android\n\n🔖 fb_LINES1"
+    },
+    {
+      "name": "no reference for a post made under the person's own account",
+      "public": {
+        "note": "Posted by me",
+        "app": "example-app",
+        "appVersion": "1.0.0",
+        "platform": "web"
+      },
+      "ref": null,
+      "title": "Posted by me",
+      "body": "Posted by me\n\nexample-app 1.0.0 · web"
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "reports": [
+    {
+      "name": "a plain note gets the defaults filled in",
+      "input": {
+        "idempotencyKey": "ak_0123456789abcdefghjkmnpqrs",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "android",
+        "kind": "feedback",
+        "reportedAt": "2026-12-04T10:00:00Z",
+        "note": "Love the new lessons 🎉",
+        "consent": {
+          "diagnostics": false,
+          "screenshot": false
+        }
+      },
+      "canonical": "{\"app\":\"example-app\",\"appVersion\":\"1.2.3\",\"automatic\":false,\"consent\":{\"diagnostics\":false,\"screenshot\":false},\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"keepPrivate\":false,\"kind\":\"feedback\",\"note\":\"Love the new lessons 🎉\",\"platform\":\"android\",\"reportedAt\":\"2026-12-04T10:00:00Z\",\"schemaVersion\":1,\"trustedDevice\":false}"
+    },
+    {
+      "name": "every field, odd characters and unknown fields are kept",
+      "input": {
+        "schemaVersion": 1,
+        "idempotencyKey": "ak_7k2m9q4x8d3a0123456789abcd",
+        "app": "example-app",
+        "appVersion": "2.0.0",
+        "build": "204",
+        "platform": "web",
+        "osVersion": "Safari 19",
+        "installId": "inst_abc123",
+        "kind": "crash",
+        "automatic": false,
+        "entryPoint": "item",
+        "reportedAt": "2026-12-04T11:30:15Z",
+        "note": "Line one\nLine \"two\" with a backslash \\ and a tab\t.",
+        "email": "person@example.com",
+        "item": {
+          "kind": "piece",
+          "id": "p-42",
+          "title": "Gran Vals",
+          "futureItemField": 7
+        },
+        "exception": "RangeError",
+        "stackTrace": "RangeError (index): Invalid value\n#0 main (file:///app/main.dart:10:3)\u0001",
+        "consent": {
+          "diagnostics": true,
+          "screenshot": false
+        },
+        "keepPrivate": true,
+        "trustedDevice": true,
+        "diagnostics": {
+          "z": 1,
+          "a": {
+            "nested": [
+              1,
+              2,
+              null
+            ]
+          }
+        },
+        "futureTopLevel": {
+          "b": 2,
+          "a": 1
+        }
+      },
+      "canonical": "{\"app\":\"example-app\",\"appVersion\":\"2.0.0\",\"automatic\":false,\"build\":\"204\",\"consent\":{\"diagnostics\":true,\"screenshot\":false},\"diagnostics\":{\"a\":{\"nested\":[1,2,null]},\"z\":1},\"email\":\"person@example.com\",\"entryPoint\":\"item\",\"exception\":\"RangeError\",\"futureTopLevel\":{\"a\":1,\"b\":2},\"idempotencyKey\":\"ak_7k2m9q4x8d3a0123456789abcd\",\"installId\":\"inst_abc123\",\"item\":{\"futureItemField\":7,\"id\":\"p-42\",\"kind\":\"piece\",\"title\":\"Gran Vals\"},\"keepPrivate\":true,\"kind\":\"crash\",\"note\":\"Line one\\nLine \\\"two\\\" with a backslash \\\\ and a tab\\t.\",\"osVersion\":\"Safari 19\",\"platform\":\"web\",\"reportedAt\":\"2026-12-04T11:30:15Z\",\"schemaVersion\":1,\"stackTrace\":\"RangeError (index): Invalid value\\n#0 main (file:///app/main.dart:10:3)\\u0001\",\"trustedDevice\":true}"
+    },
+    {
+      "name": "unknown platform and entry point values fall back to other",
+      "input": {
+        "idempotencyKey": "ak_0123456789abcdefghjkmnpqrs",
+        "app": "example-app",
+        "appVersion": "1.0.0",
+        "platform": "smartfridge",
+        "kind": "feedback",
+        "entryPoint": "somewhere-new",
+        "reportedAt": "2026-12-04T10:00:00Z",
+        "consent": {
+          "diagnostics": false,
+          "screenshot": false
+        }
+      },
+      "canonical": "{\"app\":\"example-app\",\"appVersion\":\"1.0.0\",\"automatic\":false,\"consent\":{\"diagnostics\":false,\"screenshot\":false},\"entryPoint\":\"other\",\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"keepPrivate\":false,\"kind\":\"feedback\",\"platform\":\"other\",\"reportedAt\":\"2026-12-04T10:00:00Z\",\"schemaVersion\":1,\"trustedDevice\":false}"
+    },
+    {
+      "name": "an inline screenshot is written in order",
+      "input": {
+        "idempotencyKey": "ak_0123456789abcdefghjkmnpqrs",
+        "app": "example-app",
+        "appVersion": "1.0.0",
+        "platform": "ios",
+        "kind": "diagnostics",
+        "reportedAt": "2026-12-04T10:00:00Z",
+        "consent": {
+          "diagnostics": true,
+          "screenshot": true
+        },
+        "screenshots": [
+          {
+            "name": "a.jpg",
+            "mimeType": "image/jpeg",
+            "width": 10,
+            "height": 20,
+            "base64": "AAAA"
+          }
+        ]
+      },
+      "canonical": "{\"app\":\"example-app\",\"appVersion\":\"1.0.0\",\"automatic\":false,\"consent\":{\"diagnostics\":true,\"screenshot\":true},\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"keepPrivate\":false,\"kind\":\"diagnostics\",\"platform\":\"ios\",\"reportedAt\":\"2026-12-04T10:00:00Z\",\"schemaVersion\":1,\"screenshots\":[{\"base64\":\"AAAA\",\"height\":20,\"mimeType\":\"image/jpeg\",\"name\":\"a.jpg\",\"width\":10}],\"trustedDevice\":false}"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "a screenshot attachment",
+      "input": {
+        "idempotencyKey": "ak_0123456789abcdefghjkmnpqrs.s1",
+        "reportKey": "ak_0123456789abcdefghjkmnpqrs",
+        "app": "example-app",
+        "kind": "screenshot",
+        "screenshot": {
+          "name": "screen-1.jpg",
+          "mimeType": "image/jpeg",
+          "width": 1080,
+          "height": 2400,
+          "base64": "/9j/4AAQ"
+        }
+      },
+      "canonical": "{\"app\":\"example-app\",\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs.s1\",\"kind\":\"screenshot\",\"reportKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"schemaVersion\":1,\"screenshot\":{\"base64\":\"/9j/4AAQ\",\"height\":2400,\"mimeType\":\"image/jpeg\",\"name\":\"screen-1.jpg\",\"width\":1080}}"
+    },
+    {
+      "name": "a diagnostics attachment keeps its opaque body",
+      "input": {
+        "idempotencyKey": "ak_0123456789abcdefghjkmnpqrs.d",
+        "reportKey": "ak_0123456789abcdefghjkmnpqrs",
+        "app": "example-app",
+        "kind": "diagnostics",
+        "diagnostics": {
+          "log": [
+            "a",
+            "b"
+          ],
+          "counts": {
+            "x": 1
+          }
+        },
+        "futureField": true
+      },
+      "canonical": "{\"app\":\"example-app\",\"diagnostics\":{\"counts\":{\"x\":1},\"log\":[\"a\",\"b\"]},\"futureField\":true,\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs.d\",\"kind\":\"diagnostics\",\"reportKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"schemaVersion\":1}"
+    }
+  ],
+  "requests": [
+    {
+      "name": "a report is posted as JSON with its key",
+      "path": "/v1/reports",
+      "key": "ak_0123456789abcdefghjkmnpqrs",
+      "headers": {
+        "Content-Type": "application/json",
+        "Idempotency-Key": "ak_0123456789abcdefghjkmnpqrs"
+      }
+    },
+    {
+      "name": "an attachment keeps its own key",
+      "path": "/v1/attachments",
+      "key": "ak_0123456789abcdefghjkmnpqrs.s1",
+      "headers": {
+        "Content-Type": "application/json",
+        "Idempotency-Key": "ak_0123456789abcdefghjkmnpqrs.s1"
+      }
+    }
+  ]
+}

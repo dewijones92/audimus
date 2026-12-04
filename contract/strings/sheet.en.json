@@ -1,0 +1,78 @@
+{
+  "locale": "en-GB",
+  "placeholders": {
+    "app": "string",
+    "count": "int",
+    "errorType": "string",
+    "item": "string",
+    "max": "int",
+    "version": "string"
+  },
+  "strings": {
+    "sheet": {
+      "title": "💬 Share your thoughts about {app}",
+      "intro": "🙌 Tell us what's working, what isn't, or what you'd love to see.",
+      "noteLabel": "✏️ Your note",
+      "publicNotice": "🌍 Your note is posted as a public issue on GitHub so everyone can see it, add ideas and follow along. Please leave out anything private.",
+      "shareSummary": "📋 We share your note, the app name and version, and your device type.",
+      "itemChip": "📌 About: {item}",
+      "emailLabel": "📧 Reply email (optional)",
+      "emailPrivate": "🔒 Only used if we need to ask you something. It is never put in the public issue.",
+      "emailInvalid": "⚠️ That email address doesn't look quite right.",
+      "tickDiagnostics": "🧰 Include diagnostics to help us fix this",
+      "tickScreenshot": "📷 Attach a screenshot",
+      "attachmentsPrivate": "🔒 Diagnostics and screenshots stay private. They are never put in the public issue.",
+      "githubLink": "🐙 Post with my own GitHub account",
+      "keepOnPi": "🏠 Keep this one on my Pi",
+      "send": "📤 Send",
+      "cancel": "↩️ Not now",
+      "noteTooLong": "⚠️ That's a little long. Please keep it under {max} characters.",
+      "saved": "✅ Saved, sending…",
+      "savedOffline": "✅ Saved on this device. It will send when there's signal.",
+      "thanks": "🙏 Thank you, this helps everyone."
+    },
+    "crash": {
+      "title": "💥 {app} stopped unexpectedly",
+      "intro": "🙏 Sorry about that! A few words about what you were doing would help us fix it.",
+      "prefill": "💥 {app} stopped while I was… ({errorType})"
+    },
+    "askOnce": {
+      "question": "🙌 Send crash reports automatically to help fix bugs?",
+      "detail": "🔒 Reports stay private and only hold technical details, such as the error and the app version. You can change this any time in Settings.",
+      "yes": "✅ Yes, always",
+      "no": "🙅 No thanks",
+      "thanksYes": "🎉 Thank you, that really helps.",
+      "thanksNo": "👍 No problem, we won't send anything.",
+      "settingsLabel": "🛟 Send crash reports automatically",
+      "settingsOn": "✅ On",
+      "settingsOff": "⚪ Off"
+    },
+    "outbox": {
+      "waiting": "📤 {count} waiting",
+      "waitingLong": "📤 {count} waiting, will send when there's signal",
+      "sending": "⏳ Sending…",
+      "allSent": "✅ All sent, thank you!"
+    },
+    "receipt": {
+      "listTitle": "📬 My feedback",
+      "empty": "📭 You haven't sent any feedback yet.",
+      "waiting": "📤 Waiting to send",
+      "checking": "⏳ Having a quick check first",
+      "live": "✅ Posted! 🎉 Follow it here",
+      "shipped": "🚀 Shipped in v{version}, thanks to you!",
+      "refused": "🙁 Sorry, we couldn't accept that one."
+    }
+  },
+  "tips": {
+    "sheet": {
+      "notePlaceholder": "What would you like to tell us?",
+      "emailPlaceholder": "name@example.com",
+      "removeItem": "Remove {item} from this note",
+      "githubHint": "Opens GitHub with your note filled in, so you can post it under your own name. Diagnostics and screenshots are never included.",
+      "closeLabel": "Close feedback"
+    },
+    "receipt": {
+      "openIssue": "Open the issue on GitHub"
+    }
+  }
+}

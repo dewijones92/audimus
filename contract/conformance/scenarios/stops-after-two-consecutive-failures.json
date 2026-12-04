@@ -1,0 +1,31 @@
+{
+  "name": "stops after two consecutive failures",
+  "description": "A pass does not hammer a server that is not answering. After two failures in a row it stops, leaves everything saved and reports that there is no signal.",
+  "steps": [
+    { "op": "submit", "note": "One" },
+    { "op": "advance", "seconds": 1 },
+    { "op": "submit", "note": "Two" },
+    { "op": "advance", "seconds": 1 },
+    { "op": "submit", "note": "Three" },
+    { "op": "advance", "seconds": 1 },
+    { "op": "submit", "note": "Four" },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": { "status": 500, "headers": { "Content-Type": "text/html" }, "body": "<html>Error</html>" },
+          "times": 10
+        }
+      ]
+    },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "stop": "noSignal", "accepted": 0, "refused": 0, "retryLater": 2, "remaining": 4 }
+    },
+    { "op": "expect", "outbox": 4, "requests": 2, "serverReports": 0 },
+    { "op": "server", "script": [] },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 4, "remaining": 0 } },
+    { "op": "expect", "outbox": 0, "serverReports": 4 }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ordering: newest notes first, then attachments",
+  "description": "Notes always go before attachments, so the words arrive even if the connection dies halfway. Within each group the newest goes first, because that is the one the person is most likely still waiting on.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "First note", "screenshots": 1 },
+    { "op": "advance", "seconds": 10 },
+    { "op": "submit", "label": "B", "note": "Second note", "diagnostics": true },
+    { "op": "advance", "seconds": 10 },
+    { "op": "submit", "label": "C", "note": "Third note" },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 5, "remaining": 0 } },
+    {
+      "op": "expect",
+      "outbox": 0,
+      "serverReports": 3,
+      "serverAttachments": 2,
+      "requestOrder": ["C", "B", "A", "B.d", "A.s1"]
+    }
+  ]
+}

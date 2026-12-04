@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "a short note",
+      "repo": "example-org/example-app",
+      "public": {
+        "note": "Love it",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "android"
+      },
+      "url": "https://github.com/example-org/example-app/issues/new?title=Love%20it&body=Love%20it%0A%0Aexample-app%201.2.3%20%C2%B7%20android"
+    },
+    {
+      "name": "spaces, an emoji, a newline and a quote are encoded",
+      "repo": "example-org/example-app",
+      "public": {
+        "note": "It's great 🎉\nSecond line & more = fun",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "web"
+      },
+      "url": "https://github.com/example-org/example-app/issues/new?title=It's%20great%20%F0%9F%8E%89&body=It's%20great%20%F0%9F%8E%89%0ASecond%20line%20%26%20more%20%3D%20fun%0A%0Aexample-app%201.2.3%20%C2%B7%20web"
+    },
+    {
+      "name": "an item is named in the facts line",
+      "repo": "example-org/example-app",
+      "public": {
+        "note": "Too fast",
+        "app": "example-app",
+        "appVersion": "2.0.0",
+        "platform": "web",
+        "item": {
+          "title": "Gran Vals"
+        }
+      },
+      "url": "https://github.com/example-org/example-app/issues/new?title=Too%20fast&body=Too%20fast%0A%0Aexample-app%202.0.0%20%C2%B7%20web%20%C2%B7%20Gran%20Vals"
+    },
+    {
+      "name": "a long note is cut so the whole link fits",
+      "repo": "example-org/example-app",
+      "public": {
+        "note": "This note goes on and on and on, far longer than a link should hold. This note goes on and on and on, far longer than a link should hold. This note goes on and on and on, far longer than a link should hold. This note goes on and on and on, far longer than a link should hold. This note goes on and on and on, far longer than a link should hold. This note goes on and on and on, far longer than a link should hold. ",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "android"
+      },
+      "maxUrlLength": 400,
+      "url": "https://github.com/example-org/example-app/issues/new?title=This%20note%20goes%20on%20and%20on%20and%20on%2C%20far%20longer%20than%20a%20link%20should%20hold.%20This%20note%E2%80%A6&body=This%20note%20goes%20on%20and%20on%20and%20on%2C%20far%20longer%20than%20a%20link%20should%20hold.%20This%20note%20goes%20on%20and%20on%20and%20on%2C%20far%20lo%E2%80%A6%0A%0Aexample-app%201.2.3%20%C2%B7%20android"
+    },
+    {
+      "name": "a long note of accented letters is cut on a whole character",
+      "repo": "example-org/example-app",
+      "public": {
+        "note": "éàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàüéàü",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "ios"
+      },
+      "maxUrlLength": 300,
+      "url": "https://github.com/example-org/example-app/issues/new?title=%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%C3%A0%C3%BC%C3%A9%E2%80%A6&body=%E2%80%A6%0A%0Aexample-app%201.2.3%20%C2%B7%20ios"
+    }
+  ]
+}

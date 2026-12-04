@@ -1,0 +1,62 @@
+{
+  "timeouts": [
+    {
+      "bytes": 0,
+      "seconds": 45
+    },
+    {
+      "bytes": 1000,
+      "seconds": 45
+    },
+    {
+      "bytes": 61440,
+      "seconds": 45
+    },
+    {
+      "bytes": 61441,
+      "seconds": 46
+    },
+    {
+      "bytes": 150000,
+      "seconds": 67
+    },
+    {
+      "bytes": 1500000,
+      "seconds": 360
+    }
+  ],
+  "backoff": [
+    {
+      "attempts": 0,
+      "seconds": 30
+    },
+    {
+      "attempts": 1,
+      "seconds": 30
+    },
+    {
+      "attempts": 2,
+      "seconds": 60
+    },
+    {
+      "attempts": 3,
+      "seconds": 120
+    },
+    {
+      "attempts": 4,
+      "seconds": 240
+    },
+    {
+      "attempts": 10,
+      "seconds": 15360
+    },
+    {
+      "attempts": 11,
+      "seconds": 21600
+    },
+    {
+      "attempts": 30,
+      "seconds": 21600
+    }
+  ]
+}

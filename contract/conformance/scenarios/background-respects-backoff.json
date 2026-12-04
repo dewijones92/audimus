@@ -1,0 +1,24 @@
+{
+  "name": "background respects backoff",
+  "description": "After a failed try a note is not due again for a while. A background pass leaves it alone until then. A person tapping send always tries straight away.",
+  "steps": [
+    { "op": "submit", "note": "Backing off" },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 500, "headers": { "Content-Type": "text/html" }, "body": "<html>Error</html>" } }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "retryLater": 1, "remaining": 1 } },
+    { "op": "expect", "requests": 1 },
+    { "op": "drain", "trigger": "background", "expect": { "stop": "finished", "accepted": 0, "retryLater": 0, "remaining": 1 } },
+    { "op": "expect", "requests": 1 },
+    { "op": "advance", "seconds": 29 },
+    { "op": "drain", "trigger": "background", "expect": { "stop": "finished", "accepted": 0, "retryLater": 0, "remaining": 1 } },
+    { "op": "expect", "requests": 1 },
+    { "op": "advance", "seconds": 1 },
+    { "op": "server", "script": [] },
+    { "op": "drain", "trigger": "background", "expect": { "stop": "finished", "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "requests": 2, "outbox": 0, "serverReports": 1 }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "accepted but reply lost, then resent, gives one report",
+  "description": "The server stores the note but the reply never arrives. The note stays saved on the device, is sent again with the same key, and the server answers with the report it already has.",
+  "steps": [
+    { "op": "submit", "note": "It crashes when I rotate the phone" },
+    { "op": "expect", "outbox": 1, "serverReports": 0, "receipts": ["waiting"] },
+    { "op": "server", "script": [{ "acceptButLoseReply": true }] },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "stop": "finished", "accepted": 0, "retryLater": 1, "remaining": 1 }
+    },
+    { "op": "expect", "serverReports": 1, "outbox": 1, "requests": 1, "receipts": ["waiting"] },
+    { "op": "server", "script": [] },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "stop": "finished", "accepted": 1, "retryLater": 0, "remaining": 0 }
+    },
+    { "op": "expect", "serverReports": 1, "outbox": 0, "requests": 2, "receipts": ["checking"] }
+  ]
+}

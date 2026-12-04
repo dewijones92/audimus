@@ -1,0 +1,40 @@
+{
+  "valid": [
+    "ak_0123456789abcdefghjkmnpqrs",
+    "ak_7k2m9q4x8d3a0123456789abcd.s1",
+    "ak_7k2m9q4x8d3a0123456789abcd.d",
+    "n-20261204T101500-abcd1234",
+    "A",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "invalid": [
+    "",
+    "has space",
+    "slash/key",
+    "emoji🎉",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tab\there",
+    "newline\n",
+    "café"
+  ],
+  "derived": [
+    {
+      "name": "first screenshot",
+      "parent": "ak_0123456789abcdefghjkmnpqrs",
+      "screenshot": 1,
+      "key": "ak_0123456789abcdefghjkmnpqrs.s1"
+    },
+    {
+      "name": "third screenshot",
+      "parent": "ak_0123456789abcdefghjkmnpqrs",
+      "screenshot": 3,
+      "key": "ak_0123456789abcdefghjkmnpqrs.s3"
+    },
+    {
+      "name": "diagnostics",
+      "parent": "ak_0123456789abcdefghjkmnpqrs",
+      "diagnostics": true,
+      "key": "ak_0123456789abcdefghjkmnpqrs.d"
+    }
+  ]
+}

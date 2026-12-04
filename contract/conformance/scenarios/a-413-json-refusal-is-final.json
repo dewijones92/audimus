@@ -1,0 +1,25 @@
+{
+  "name": "a 413 JSON refusal is final",
+  "description": "When our own server answers 413 with a JSON refusal, the note can never be accepted. It is dropped from the outbox and the person's list says it was not accepted.",
+  "steps": [
+    { "op": "submit", "note": "Far too long" },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": {
+            "status": 413,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{\"refused\":\"too large\"}"
+          }
+        }
+      ]
+    },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "stop": "finished", "accepted": 0, "refused": 1, "retryLater": 0, "remaining": 0 }
+    },
+    { "op": "expect", "outbox": 0, "serverReports": 0, "requests": 1, "receipts": ["refused"] }
+  ]
+}

@@ -1,0 +1,280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "report.v1.schema.json",
+  "title": "Report",
+  "description": "The shared core of everything a client sends. Within v1 the schema only grows. A receiver keeps unknown fields and never refuses a report for having them.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "idempotencyKey",
+    "app",
+    "appVersion",
+    "platform",
+    "kind",
+    "reportedAt",
+    "consent"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "default": 1,
+      "description": "The contract version the sender speaks."
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,128}$",
+      "description": "Chosen once per report on the device. A repeat of the same key is answered with the id already given and stores nothing."
+    },
+    "app": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "description": "The app id. Which repository it maps to is server configuration, never part of the contract."
+    },
+    "appVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "build": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "platform": {
+      "$ref": "#/$defs/ReportPlatform"
+    },
+    "osVersion": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "installId": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "A random id made on the device. Never derived from the person."
+    },
+    "kind": {
+      "$ref": "#/$defs/ReportKind"
+    },
+    "automatic": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the person did not write this report, so it is an error report sent after they agreed."
+    },
+    "entryPoint": {
+      "$ref": "#/$defs/EntryPoint"
+    },
+    "reportedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+      "description": "UTC, whole seconds."
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "The person's own words. Posted publicly unless keepPrivate is honoured."
+    },
+    "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "An optional address for a reply. Never goes into a public issue."
+    },
+    "item": {
+      "$ref": "#/$defs/ReportItem"
+    },
+    "exception": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "stackTrace": {
+      "type": "string",
+      "maxLength": 100000
+    },
+    "consent": {
+      "$ref": "#/$defs/ReportConsent"
+    },
+    "keepPrivate": {
+      "type": "boolean",
+      "default": false,
+      "description": "A request to keep this one off GitHub. Only honoured for a device the server itself trusts, never because the client says so."
+    },
+    "trustedDevice": {
+      "type": "boolean",
+      "default": false,
+      "description": "What the app believed about the device when the note was written. Informational: the server decides for itself."
+    },
+    "screenshots": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "$ref": "#/$defs/ScreenshotPart"
+      },
+      "description": "Inline screenshots, for senders that make one request. Clients in this kit send each as its own attachment."
+    },
+    "diagnostics": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Opaque and per app. Only present when the person ticked the box."
+    }
+  },
+  "$defs": {
+    "ReportPlatform": {
+      "type": "string",
+      "enum": ["android", "ios", "web", "desktop", "other"],
+      "x-fallback": "other"
+    },
+    "ReportKind": {
+      "type": "string",
+      "enum": ["feedback", "crash", "diagnostics"]
+    },
+    "EntryPoint": {
+      "type": "string",
+      "enum": ["settings", "menu", "crash", "item", "other"],
+      "x-fallback": "other"
+    },
+    "ReportItem": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "ReportConsent": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["diagnostics", "screenshot"],
+      "properties": {
+        "diagnostics": {
+          "type": "boolean"
+        },
+        "screenshot": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ScreenshotPart": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["name", "mimeType", "base64"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "base64": {
+          "type": "string"
+        }
+      }
+    },
+    "AttachmentKind": {
+      "type": "string",
+      "enum": ["screenshot", "diagnostics"]
+    },
+    "AttachmentUpload": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["idempotencyKey", "reportKey", "app", "kind"],
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "default": 1
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,128}$"
+        },
+        "reportKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,128}$",
+          "description": "The idempotency key of the report this belongs to."
+        },
+        "app": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+        },
+        "kind": {
+          "$ref": "#/$defs/AttachmentKind"
+        },
+        "screenshot": {
+          "$ref": "#/$defs/ScreenshotPart"
+        },
+        "diagnostics": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "AcceptedReply": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "duplicate": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "RefusalReply": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["refused"],
+      "properties": {
+        "refused": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      }
+    },
+    "ReceiptStatus": {
+      "type": "string",
+      "enum": ["queued", "held", "live", "shipped", "unknown"],
+      "x-fallback": "unknown"
+    },
+    "StatusReply": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/ReceiptStatus"
+        },
+        "issueUrl": {
+          "type": "string"
+        },
+        "issueNumber": {
+          "type": "integer"
+        },
+        "shippedIn": {
+          "type": "string",
+          "description": "A version number, with or without a leading v."
+        }
+      }
+    }
+  }
+}

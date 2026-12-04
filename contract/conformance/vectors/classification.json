@@ -1,0 +1,217 @@
+{
+  "cases": [
+    {
+      "name": "202 with an id is accepted",
+      "status": 202,
+      "body": "{\"id\":\"20261204T101500-ab12cd34\"}",
+      "expect": {
+        "outcome": "accepted",
+        "reportId": "20261204T101500-ab12cd34",
+        "duplicate": false
+      }
+    },
+    {
+      "name": "a repeat is accepted and flagged",
+      "status": 202,
+      "body": "{\"id\":\"20261204T101500-ab12cd34\",\"duplicate\":true}",
+      "expect": {
+        "outcome": "accepted",
+        "reportId": "20261204T101500-ab12cd34",
+        "duplicate": true
+      }
+    },
+    {
+      "name": "200 with an id is accepted",
+      "status": 200,
+      "body": "{\"id\":\"r1\"}",
+      "expect": {
+        "outcome": "accepted",
+        "reportId": "r1",
+        "duplicate": false
+      }
+    },
+    {
+      "name": "a sign in page answering 200 is not ours",
+      "status": 200,
+      "body": "<html><head><title>Sign in</title></head><body>Please sign in</body></html>",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "unrecognised"
+      }
+    },
+    {
+      "name": "200 with no id is not ours",
+      "status": 200,
+      "body": "{\"ok\":true}",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "unrecognised"
+      }
+    },
+    {
+      "name": "200 with an empty id is not ours",
+      "status": 200,
+      "body": "{\"id\":\"\"}",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "unrecognised"
+      }
+    },
+    {
+      "name": "200 with a number for an id is not ours",
+      "status": 200,
+      "body": "{\"id\":123}",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "unrecognised"
+      }
+    },
+    {
+      "name": "an empty 200 is not ours",
+      "status": 200,
+      "body": "",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "unrecognised"
+      }
+    },
+    {
+      "name": "404 from a server that does not know the route",
+      "status": 404,
+      "body": "<html><head><title>Sign in</title></head><body>Please sign in</body></html>",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "notFound"
+      }
+    },
+    {
+      "name": "404 is never final even as JSON",
+      "status": 404,
+      "body": "{\"refused\":\"unknown report\"}",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "notFound"
+      }
+    },
+    {
+      "name": "a JSON refusal at 400 is final",
+      "status": 400,
+      "body": "{\"refused\":\"note too long\"}",
+      "expect": {
+        "outcome": "refused",
+        "status": 400,
+        "reason": "note too long"
+      }
+    },
+    {
+      "name": "a JSON refusal at 413 is final",
+      "status": 413,
+      "body": "{\"refused\":\"too large\"}",
+      "expect": {
+        "outcome": "refused",
+        "status": 413,
+        "reason": "too large"
+      }
+    },
+    {
+      "name": "a JSON refusal at 401 is final",
+      "status": 401,
+      "body": "{\"refused\":\"not allowed\"}",
+      "expect": {
+        "outcome": "refused",
+        "status": 401,
+        "reason": "not allowed"
+      }
+    },
+    {
+      "name": "an HTML 400 is not final",
+      "status": 400,
+      "body": "<html><head><title>Sign in</title></head><body>Please sign in</body></html>",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "unrecognised"
+      }
+    },
+    {
+      "name": "an HTML 413 from a proxy is not final",
+      "status": 413,
+      "body": "<html>413 Request Entity Too Large</html>",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "unrecognised"
+      }
+    },
+    {
+      "name": "a 400 whose refusal is not a string is not final",
+      "status": 400,
+      "body": "{\"refused\":true}",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "unrecognised"
+      }
+    },
+    {
+      "name": "a 400 JSON list is not final",
+      "status": 400,
+      "body": "[{\"refused\":\"x\"}]",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "unrecognised"
+      }
+    },
+    {
+      "name": "429 is never final even as JSON",
+      "status": 429,
+      "body": "{\"refused\":\"slow down\"}",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "rateLimited"
+      }
+    },
+    {
+      "name": "408 is never final",
+      "status": 408,
+      "body": "{\"refused\":\"timeout\"}",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "rateLimited"
+      }
+    },
+    {
+      "name": "a 500 JSON refusal is not final",
+      "status": 500,
+      "body": "{\"refused\":\"boom\"}",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "serverError"
+      }
+    },
+    {
+      "name": "a 503 page is not final",
+      "status": 503,
+      "body": "<html>Service Unavailable</html>",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "serverError"
+      }
+    },
+    {
+      "name": "a redirect is not final",
+      "status": 302,
+      "body": "",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "redirect"
+      }
+    },
+    {
+      "name": "a 301 with a body is not final",
+      "status": 301,
+      "body": "{\"id\":\"r1\"}",
+      "expect": {
+        "outcome": "notYet",
+        "reason": "redirect"
+      }
+    }
+  ]
+}

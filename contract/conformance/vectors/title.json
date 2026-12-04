@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "name": "a short note is its own title",
+      "note": "Love the new lessons",
+      "title": "Love the new lessons"
+    },
+    {
+      "name": "only the first line is used",
+      "note": "First line\nSecond line",
+      "title": "First line"
+    },
+    {
+      "name": "leading blank lines are skipped and spaces collapse",
+      "note": "\n\n   Hello   there \t friend  \nmore",
+      "title": "Hello there friend"
+    },
+    {
+      "name": "a Windows line break ends the line",
+      "note": "One\r\nTwo",
+      "title": "One"
+    },
+    {
+      "name": "an old Mac line break ends the line",
+      "note": "Alpha\rBeta",
+      "title": "Alpha"
+    },
+    {
+      "name": "only whitespace gets the fallback",
+      "note": "  \n\t \n",
+      "title": "Feedback from the app"
+    },
+    {
+      "name": "an empty note gets the fallback",
+      "note": "",
+      "title": "Feedback from the app"
+    },
+    {
+      "name": "a long first line is cut with an ellipsis",
+      "note": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+      "title": "word word word word word word word word word word word word word word word word…"
+    },
+    {
+      "name": "a cut that lands on a space is trimmed",
+      "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+      "name": "a surrogate pair is never split",
+      "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🎉🎉🎉",
+      "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🎉…"
+    },
+    {
+      "name": "an emoji at the start is kept",
+      "note": "🎉 Party",
+      "title": "🎉 Party"
+    },
+    {
+      "name": "exactly eighty characters is not cut",
+      "note": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "title": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "eighty one characters is cut",
+      "note": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "title": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc…"
+    }
+  ]
+}

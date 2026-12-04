@@ -1,0 +1,16 @@
+{
+  "name": "survives a restart",
+  "description": "Everything is written to storage before anything is sent, so closing the app loses nothing. Waiting notes and their attachments are still there after a restart, and so is the receipt once a note has been accepted.",
+  "steps": [
+    { "op": "network", "online": false },
+    { "op": "submit", "label": "A", "note": "Written before the app was killed", "screenshots": 1 },
+    { "op": "expect", "outbox": 2, "requests": 0, "receipts": ["waiting"] },
+    { "op": "restart" },
+    { "op": "expect", "outbox": 2, "requests": 0, "receipts": ["waiting"] },
+    { "op": "network", "online": true },
+    { "op": "drain", "trigger": "launch", "expect": { "stop": "finished", "accepted": 2, "remaining": 0 } },
+    { "op": "expect", "outbox": 0, "serverReports": 1, "serverAttachments": 1, "receipts": ["checking"] },
+    { "op": "restart" },
+    { "op": "expect", "outbox": 0, "receipts": ["checking"] }
+  ]
+}

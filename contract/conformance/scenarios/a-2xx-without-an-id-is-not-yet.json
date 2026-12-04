@@ -1,0 +1,32 @@
+{
+  "name": "a 2xx without an id is not yet",
+  "description": "A success status is not enough. Only a reply that carries a non-empty id proves our server stored the report, so anything else leaves the note saved.",
+  "steps": [
+    { "op": "submit", "note": "Waiting for a real receipt" },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"ok\":true}" } }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "retryLater": 1, "remaining": 1 } },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 202, "headers": { "Content-Type": "application/json" }, "body": "{\"id\":\"\"}" } }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "retryLater": 1, "remaining": 1 } },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 204, "headers": {}, "body": "" } }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "retryLater": 1, "remaining": 1 } },
+    { "op": "expect", "outbox": 1, "serverReports": 0, "receipts": ["waiting"] },
+    { "op": "server", "script": [] },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "outbox": 0, "serverReports": 1, "receipts": ["checking"] }
+  ]
+}

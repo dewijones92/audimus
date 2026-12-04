@@ -1,0 +1,38 @@
+{
+  "name": "a sign-in page answers 200 means not yet",
+  "description": "A login page that answers 200 is not our server. The note is kept, counted as a try, and sent again later.",
+  "steps": [
+    { "op": "submit", "note": "Behind a captive portal" },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": {
+            "status": 200,
+            "headers": { "Content-Type": "text/html" },
+            "body": "<html><head><title>Sign in</title></head><body>Please sign in</body></html>"
+          }
+        }
+      ]
+    },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "stop": "finished", "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 }
+    },
+    {
+      "op": "expect",
+      "serverReports": 0,
+      "outbox": 1,
+      "outboxAttempts": [{ "kind": "note", "attempts": 1, "offlineAttempts": 0 }],
+      "receipts": ["waiting"]
+    },
+    { "op": "server", "script": [] },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "stop": "finished", "accepted": 1, "remaining": 0 }
+    },
+    { "op": "expect", "serverReports": 1, "outbox": 0, "receipts": ["checking"] }
+  ]
+}

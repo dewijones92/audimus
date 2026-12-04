@@ -1,0 +1,32 @@
+{
+  "name": "no attempt cap",
+  "description": "A note is never given up on because it has failed too many times. After fifty failed tries it is still saved, and it goes out as soon as the server answers.",
+  "steps": [
+    { "op": "submit", "note": "Patient note" },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": { "status": 502, "headers": { "Content-Type": "text/html" }, "body": "<html>Bad Gateway</html>" },
+          "times": 50
+        }
+      ]
+    },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "repeat": 50,
+      "expect": { "stop": "finished", "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 }
+    },
+    {
+      "op": "expect",
+      "outbox": 1,
+      "requests": 50,
+      "outboxAttempts": [{ "kind": "note", "attempts": 50, "offlineAttempts": 0 }],
+      "receipts": ["waiting"]
+    },
+    { "op": "server", "script": [] },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "outbox": 0, "serverReports": 1, "requests": 51 }
+  ]
+}

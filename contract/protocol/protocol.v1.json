@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "headers": {
+    "idempotencyKey": "Idempotency-Key",
+    "contentType": "Content-Type",
+    "contentEncoding": "Content-Encoding",
+    "retryAfter": "Retry-After"
+  },
+  "mediaTypes": {
+    "json": "application/json"
+  },
+  "encodings": {
+    "gzip": "gzip"
+  },
+  "paths": {
+    "reports": "/v1/reports",
+    "attachments": "/v1/attachments",
+    "reportStatus": "/v1/reports/{id}/status"
+  },
+  "idempotencyKey": {
+    "prefix": "ak_",
+    "randomLength": 26,
+    "alphabet": "0123456789abcdefghjkmnpqrstvwxyz",
+    "screenshotSuffix": ".s",
+    "diagnosticsSuffix": ".d"
+  },
+  "accepted": {
+    "idField": "id",
+    "duplicateField": "duplicate"
+  },
+  "refusal": {
+    "field": "refused",
+    "neverFinalStatuses": [404, 408, 425, 429]
+  },
+  "retry": {
+    "backoffBaseSeconds": 30,
+    "backoffMaxSeconds": 21600,
+    "stopAfterConsecutiveFailures": 2,
+    "passBudgetSeconds": 480
+  },
+  "timeout": {
+    "baseSeconds": 30,
+    "bytesPerSecond": 4096,
+    "minSeconds": 45,
+    "maxSeconds": 360
+  },
+  "storage": {
+    "outboxPrefix": "audimus.outbox.",
+    "receipts": "audimus.receipts",
+    "diagnosticsChoice": "audimus.prefs.diagnostics",
+    "crashChoice": "audimus.prefs.crashChoice",
+    "receiptsKeep": 200
+  },
+  "github": {
+    "newIssueUrl": "https://github.com/{repo}/issues/new",
+    "titleParam": "title",
+    "bodyParam": "body",
+    "maxUrlLength": 7500
+  },
+  "log": {
+    "capacity": 400,
+    "maxLineLength": 300,
+    "mergeWindow": 8
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "ellipsis": "…",
+  "titleMaxLength": 80,
+  "titleFallback": "Feedback from the app",
+  "facts": "{app} {appVersion} · {platform}",
+  "factsItem": " · {item}",
+  "reference": "🔖 {ref}",
+  "referencePattern": "^fb_[0-9A-Z]{6,12}$",
+  "bodyWithReference": "{note}\n\n{facts}\n\n{reference}",
+  "bodyWithoutReference": "{note}\n\n{facts}"
+}

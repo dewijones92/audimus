@@ -1,0 +1,25 @@
+{
+  "name": "an attachment waits for its note",
+  "description": "An attachment is never sent before the server has accepted the note it belongs to. While the note keeps failing, the attachment is not even tried.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "Note with a picture", "screenshots": 1 },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 503, "headers": { "Content-Type": "text/html" }, "body": "<html>Unavailable</html>" } }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "retryLater": 1, "remaining": 2 } },
+    { "op": "expect", "outbox": 2, "requests": 1, "requestOrder": ["A"], "serverAttachments": 0 },
+    { "op": "server", "script": [] },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 2, "remaining": 0 } },
+    {
+      "op": "expect",
+      "outbox": 0,
+      "requests": 3,
+      "requestOrder": ["A", "A", "A.s1"],
+      "serverReports": 1,
+      "serverAttachments": 1
+    }
+  ]
+}

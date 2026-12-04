@@ -1,0 +1,30 @@
+{
+  "name": "a refused note drops its attachments",
+  "description": "When the server finally refuses a note, the attachments that were waiting for it can never be used, so they are removed too and never sent.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "Note that will be refused", "screenshots": 2, "diagnostics": true },
+    { "op": "expect", "outbox": 4 },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": {
+            "status": 400,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{\"refused\":\"app not recognised\"}"
+          }
+        }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 0, "refused": 1, "remaining": 0 } },
+    {
+      "op": "expect",
+      "outbox": 0,
+      "requests": 1,
+      "requestOrder": ["A"],
+      "serverReports": 0,
+      "serverAttachments": 0,
+      "receipts": ["refused"]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "a 404 means not yet",
+  "description": "A server that does not know the route yet, or has not been deployed, answers 404. That is never final, even when the body is JSON, so the note waits until the route exists.",
+  "steps": [
+    { "op": "submit", "note": "Sent before the server was ready" },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 404, "headers": { "Content-Type": "text/html" }, "body": "<html>Not Found</html>" } },
+        {
+          "respond": {
+            "status": 404,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{\"refused\":\"unknown route\"}"
+          }
+        }
+      ]
+    },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 }
+    },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 }
+    },
+    {
+      "op": "expect",
+      "outbox": 1,
+      "serverReports": 0,
+      "outboxAttempts": [{ "kind": "note", "attempts": 2, "offlineAttempts": 0 }]
+    },
+    { "op": "server", "script": [] },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "serverReports": 1, "outbox": 0 }
+  ]
+}

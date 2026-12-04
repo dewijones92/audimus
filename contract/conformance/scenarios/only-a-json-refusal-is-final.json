@@ -1,0 +1,71 @@
+{
+  "name": "only a JSON refusal is final",
+  "description": "One note meets every kind of non-answer in turn. An HTML 400, a redirect, a timeout, a JSON 500 and a JSON 429 all leave it in the outbox. Only a JSON refusal on a 400 ends it.",
+  "steps": [
+    { "op": "submit", "note": "Stubborn note" },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 400, "headers": { "Content-Type": "text/html" }, "body": "<html>Bad Request</html>" } }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 } },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 302, "headers": { "Location": "https://login.example.net/" }, "body": "" } }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 } },
+    { "op": "server", "script": [{ "throw": "timeout" }] },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 } },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": {
+            "status": 500,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{\"refused\":\"internal error\"}"
+          }
+        }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 } },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": {
+            "status": 429,
+            "headers": { "Content-Type": "application/json", "Retry-After": "60" },
+            "body": "{\"refused\":\"slow down\"}"
+          }
+        }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "refused": 0, "retryLater": 1, "remaining": 1 } },
+    {
+      "op": "expect",
+      "outbox": 1,
+      "serverReports": 0,
+      "requests": 5,
+      "outboxAttempts": [{ "kind": "note", "attempts": 5, "offlineAttempts": 0 }],
+      "receipts": ["waiting"]
+    },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": {
+            "status": 400,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{\"refused\":\"note is empty\"}"
+          }
+        }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "refused": 1, "retryLater": 0, "remaining": 0 } },
+    { "op": "expect", "outbox": 0, "requests": 6, "serverReports": 0, "receipts": ["refused"] }
+  ]
+}
