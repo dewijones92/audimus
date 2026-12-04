@@ -78,9 +78,11 @@ dart test
 
 The shared test vectors and scenarios in `contract/conformance/` are how a client
 proves it behaves the same way. They are plain JSON, so a client in any language
-can run them. Today CI runs them against the Dart client. The TypeScript and
-Kotlin output is generated and checked for drift, and will run them when those
-clients are built.
+can run them. Today CI runs every vector against the Python reference as well as
+the Dart client (the `contract` job runs `generate.py --check`, which runs
+`reference.check_vectors`), and every scenario against the Dart client. The
+TypeScript and Kotlin output is generated and checked for drift, and will run
+them when those clients are built.
 
 ## Using it
 

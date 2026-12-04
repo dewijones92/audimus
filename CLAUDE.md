@@ -3,8 +3,10 @@
 A shared, app-agnostic kit for in-app feedback and error reporting: one contract,
 a generator that turns it into code for several languages, a headless Dart
 client, and a conformance kit of shared vectors and scenarios. CI runs the Dart
-client against the kit. The TypeScript and Kotlin output is generated and
-drift-checked only, and will run the kit when those clients are built.
+client against the kit, and the Python reference checks every vector (the
+`contract` job runs `generate.py --check`, which runs `reference.check_vectors`).
+The TypeScript and Kotlin output is generated and drift-checked only, and will
+run the kit when those clients are built.
 
 See also: [README.md](./README.md) · [docs/adr/](./docs/adr/README.md) ·
 [contract/conformance/README.md](./contract/conformance/README.md).
