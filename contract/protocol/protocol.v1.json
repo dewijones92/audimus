@@ -57,6 +57,10 @@
     "bodyParam": "body",
     "maxUrlLength": 7500
   },
+  "supportLink": {
+    "prefix": "https://",
+    "remainderPattern": "^([A-Za-z0-9][A-Za-z0-9.-]*)(:[0-9]{1,5})?([/?#][^\\x00-\\x20\\x7f]*)?$"
+  },
   "log": {
     "capacity": 400,
     "maxLineLength": 300,

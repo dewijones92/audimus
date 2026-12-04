@@ -35,6 +35,8 @@ export const protocol = {
   githubTitleParam: "title",
   githubBodyParam: "body",
   githubMaxUrlLength: 7500,
+  supportLinkPrefix: "https://",
+  supportLinkRemainderPattern: "^([A-Za-z0-9][A-Za-z0-9.-]*)(:[0-9]{1,5})?([/?#][^\\x00-\\x20\\x7f]*)?$",
   logCapacity: 400,
   logMaxLineLength: 300,
   logMergeWindow: 8,

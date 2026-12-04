@@ -37,6 +37,8 @@ object Protocol {
     const val GITHUB_TITLE_PARAM = "title"
     const val GITHUB_BODY_PARAM = "body"
     const val GITHUB_MAX_URL_LENGTH = 7500
+    const val SUPPORT_LINK_PREFIX = "https://"
+    const val SUPPORT_LINK_REMAINDER_PATTERN = "^([A-Za-z0-9][A-Za-z0-9.-]*)(:[0-9]{1,5})?([/?#][^\\x00-\\x20\\x7f]*)?\$"
     const val LOG_CAPACITY = 400
     const val LOG_MAX_LINE_LENGTH = 300
     const val LOG_MERGE_WINDOW = 8

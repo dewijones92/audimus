@@ -162,6 +162,20 @@ void main() {
     }
   });
 
+  group('support link', () {
+    for (final vector in _cases(_file('support_link.json')['cases'])) {
+      test(vector['name']! as String, () {
+        final wanted = vector['expect']! as Map<String, Object?>;
+        final url = usableSupportUrl(vector['input'] as String?);
+        expect(url != null, wanted['usable']);
+        if (url != null) {
+          expect(url.scheme, 'https');
+          expect(url.host, wanted['host']);
+        }
+      });
+    }
+  });
+
   group('app name', () {
     for (final vector in _cases(_file('app_name.json')['cases'])) {
       test(vector['name']! as String, () {

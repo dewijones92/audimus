@@ -97,6 +97,20 @@ def crash_title(config):
     return fill(WORDING["strings"]["crash"]["title"], {"app": app_name(config)})
 
 
+def support_link(configured):
+    unusable = {"usable": False, "host": None}
+    if configured is None:
+        return unusable
+    value = trim_ascii(configured)
+    prefix = PROTOCOL["supportLink"]["prefix"]
+    if value[: len(prefix)].lower() != prefix:
+        return unusable
+    match = re.fullmatch(PROTOCOL["supportLink"]["remainderPattern"], value[len(prefix) :])
+    if not match:
+        return unusable
+    return {"usable": True, "host": match.group(1).lower()}
+
+
 def support_label(config):
     return fill(WORDING["strings"]["support"]["label"], {"app": app_name(config)})
 
@@ -267,6 +281,9 @@ def check_vectors():
         )
         expect("support label " + case["name"], support_label(config), case["supportLabel"])
         expect("support hint " + case["name"], support_hint(config), case["supportHint"])
+
+    for case in vectors("support_link.json")["cases"]:
+        expect("support link " + case["name"], support_link(case["input"]), case["expect"])
 
     for case in vectors("emoji_split.json")["cases"]:
         expect("emoji split " + case["name"], split_leading_emoji(case["input"]), case["expect"])

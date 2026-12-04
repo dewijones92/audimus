@@ -106,6 +106,18 @@ is output: never edit them by hand.
   helper (hand-written, using the generated emoji constants) and pass those
   vectors. The wording lint enforces "emoji, one space, text" on every `strings`
   leaf.
+- **Support links** are a build-time value each app owns; the kit owns only the
+  rule and the wording ([ADR 12](docs/adr/0012-one-support-link-rule-and-wording.md)).
+  A value is usable only if, once trimmed, it is `https://` (any case), a host
+  of letters, digits, dots and hyphens, an optional port, then an optional path,
+  query or fragment with no whitespace or control character. Anything else,
+  empty included, means no button, and there is no fallback link. The rule is
+  `supportLink` in `protocol.v1.json`, implemented in `reference.py`
+  (`support_link`) and `usableSupportUrl` in `clients/dart`, and pinned by
+  `vectors/support_link.json`. The wording is `strings.support.label` and
+  `tips.support.opensInBrowser`, both taking `{app}`. The TypeScript and Kotlin
+  clients are not built yet: each must add the same helper and pass those
+  vectors.
 - `SheetState` is immutable. The screenshot tick always starts off. The
   diagnostics tick starts from the remembered choice.
 - A new client language needs: generated types, strings and constants; the

@@ -2,7 +2,7 @@
 
 Every client, in every language, must agree with these files. They are the executable form of the contract.
 
-- `vectors/` holds pure input and output pairs: canonical JSON, titles, keys, the issue body, the GitHub link, response classification and the retry budget. The Python reference in `tools/gen/reference.py` checks them on every `generate.py --check`, so a vector that disagrees with the reference fails CI before any client sees it.
+- `vectors/` holds pure input and output pairs: canonical JSON, titles, keys, the issue body, the GitHub link, support links, the app name wording, response classification and the retry budget. The Python reference in `tools/gen/reference.py` checks them on every `generate.py --check`, so a vector that disagrees with the reference fails CI before any client sees it.
 - `scenarios/` holds scripted conversations between a client and a fake server on a fake clock. They check behaviour that no single function owns: what stays in the outbox, in what order things are sent, and when a pass stops.
 
 A client passes when every vector and every scenario holds. Adding a client means writing a small runner for each, not new expectations.

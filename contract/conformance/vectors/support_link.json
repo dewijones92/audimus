@@ -1,0 +1,308 @@
+{
+  "cases": [
+    {
+      "name": "no value",
+      "input": null,
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "an empty string",
+      "input": "",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "only spaces",
+      "input": "   ",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a valid page",
+      "input": "https://ko-fi.com/example-org",
+      "expect": {
+        "usable": true,
+        "host": "ko-fi.com"
+      }
+    },
+    {
+      "name": "a valid page with no path",
+      "input": "https://ko-fi.com",
+      "expect": {
+        "usable": true,
+        "host": "ko-fi.com"
+      }
+    },
+    {
+      "name": "a valid page with a query and a fragment",
+      "input": "https://ko-fi.com/example-org?ref=app#top",
+      "expect": {
+        "usable": true,
+        "host": "ko-fi.com"
+      }
+    },
+    {
+      "name": "a valid page with a port",
+      "input": "https://support.example.org:8443/page",
+      "expect": {
+        "usable": true,
+        "host": "support.example.org"
+      }
+    },
+    {
+      "name": "an at sign in the path is fine",
+      "input": "https://support.example.org/@example-org",
+      "expect": {
+        "usable": true,
+        "host": "support.example.org"
+      }
+    },
+    {
+      "name": "surrounding whitespace is trimmed",
+      "input": " \t https://ko-fi.com/example-org \r\n",
+      "expect": {
+        "usable": true,
+        "host": "ko-fi.com"
+      }
+    },
+    {
+      "name": "an upper case scheme is accepted",
+      "input": "HTTPS://ko-fi.com/example-org",
+      "expect": {
+        "usable": true,
+        "host": "ko-fi.com"
+      }
+    },
+    {
+      "name": "a mixed case scheme is accepted",
+      "input": "HtTpS://ko-fi.com/example-org",
+      "expect": {
+        "usable": true,
+        "host": "ko-fi.com"
+      }
+    },
+    {
+      "name": "an upper case host is lower cased",
+      "input": "https://Ko-Fi.COM/Example-Org",
+      "expect": {
+        "usable": true,
+        "host": "ko-fi.com"
+      }
+    },
+    {
+      "name": "plain http is refused",
+      "input": "http://ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "an upper case plain http is refused",
+      "input": "HTTP://ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a javascript link is refused",
+      "input": "javascript:alert(1)",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a data link is refused",
+      "input": "data:text/html,hello",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "an intent link is refused",
+      "input": "intent://support#Intent;scheme=https;end",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a bare host with no scheme is refused",
+      "input": "ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a protocol relative link is refused",
+      "input": "//ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "https with no slashes is refused",
+      "input": "https:ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "https and nothing else is refused",
+      "input": "https://",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "an empty host is refused",
+      "input": "https:///example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a port with no host is refused",
+      "input": "https://:443/page",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "credentials are refused",
+      "input": "https://user:secret@ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a user name is refused",
+      "input": "https://user@ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "an empty user name is refused",
+      "input": "https://@ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a look alike host behind credentials is refused",
+      "input": "https://ko-fi.com@example.org/page",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a port that is not a number is refused",
+      "input": "https://ko-fi.com:abc/page",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a port that is too long is refused",
+      "input": "https://ko-fi.com:123456/page",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "an empty port is refused",
+      "input": "https://ko-fi.com:/page",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a backslash in the host is refused",
+      "input": "https://ko-fi.com\\@example.org/page",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "an address in brackets is refused",
+      "input": "https://[::1]/page",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a space inside is refused",
+      "input": "https://ko-fi.com/example org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a control character inside is refused",
+      "input": "https://ko-fi.com/example\u0007org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a leading no-break space is not trimmed and is refused",
+      "input": " https://ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "a host starting with a dot is refused",
+      "input": "https://.example.org/page",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "another scheme is refused",
+      "input": "ftp://ko-fi.com/example-org",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    },
+    {
+      "name": "words are refused",
+      "input": "not a link at all",
+      "expect": {
+        "usable": false,
+        "host": null
+      }
+    }
+  ]
+}

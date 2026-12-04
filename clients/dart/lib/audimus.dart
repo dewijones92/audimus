@@ -15,4 +15,5 @@ export 'src/outbox.dart';
 export 'src/receipts.dart';
 export 'src/sheet_state.dart';
 export 'src/store.dart';
+export 'src/support_link.dart';
 export 'src/transport.dart';

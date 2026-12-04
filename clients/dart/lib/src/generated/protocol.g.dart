@@ -37,6 +37,8 @@ abstract final class Protocol {
   static const String githubTitleParam = 'title';
   static const String githubBodyParam = 'body';
   static const int githubMaxUrlLength = 7500;
+  static const String supportLinkPrefix = 'https://';
+  static const String supportLinkRemainderPattern = '^([A-Za-z0-9][A-Za-z0-9.-]*)(:[0-9]{1,5})?([/?#][^\\x00-\\x20\\x7f]*)?\$';
   static const int logCapacity = 400;
   static const int logMaxLineLength = 300;
   static const int logMergeWindow = 8;
