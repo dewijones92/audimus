@@ -28,7 +28,8 @@ The pieces:
   constants for Dart, TypeScript, Kotlin and Python, and fails the build if the
   generated code ever drifts from the contract.
 - **A Dart client** in `clients/dart/`: pure Dart, no platform code. It writes
-  notes to disk first, sends them when it can, and never loses one.
+  notes to disk first and keeps each one until the server accepts it or refuses
+  it for good.
 
 Your app brings its own storage and its own way of making a web request, and
 passes both in. That keeps the client easy to test and easy to use anywhere
@@ -54,7 +55,9 @@ they sent.
 - **Public by default, private where it matters.** The note is a public issue.
   Emails, diagnostics and screenshots are never put in it.
 - **Honest wording.** What the screen says is what happens.
-- **Never lose a note.** Disk first, delete only on a confirmed receipt.
+- **Keep every note until the server answers.** Disk first. A note is deleted
+  only when the server accepts it or refuses it for good, and a refused note
+  shows as refused in the person's receipts.
 - **One source of truth.** The contract is written once and generated
   everywhere. Hand-edited copies are a bug.
 - **Kind to the person using it.** Plain words, friendly tone, UK spelling.

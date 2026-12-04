@@ -2,8 +2,9 @@
 
 A headless Dart client for in-app feedback and crash reports. A person writes a
 note, optionally adds a screenshot or diagnostics, and the client saves it to the
-device first, sends it when it can, and removes the saved copy only once the
-server has confirmed it.
+device first and keeps trying to send it. There is no cap on attempts. The saved
+copy is removed only when the server accepts the note or refuses it for good, and
+a refused note stays in `receipts()` as refused, so your app can tell the person.
 
 The client is headless: it has no user interface, no `dart:io` and no platform
 code. Your app supplies three things:

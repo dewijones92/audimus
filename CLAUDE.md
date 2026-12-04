@@ -62,8 +62,9 @@ is output: never edit them by hand.
 ## Behaviour that is easy to get wrong
 
 - **Disk first.** A note is written to the store before any request. It is
-  deleted only after a 2xx whose JSON body has a non-empty string `id`. Any
-  other 2xx (a sign-in page, a proxy "OK") means not yet.
+  deleted only after a 2xx whose JSON body has a non-empty string `id`, or after
+  a final JSON refusal (next point). Any other 2xx (a sign-in page, a proxy
+  "OK") means not yet.
 - **Only our server can say no for good.** A 4xx is final only when the body is
   JSON with a string `refused` field, and the status is not 404, 408, 425 or
   429. A bare 413 from a proxy is kept and retried.
