@@ -88,20 +88,35 @@ is output: never edit them by hand.
 - **Offline is not a failure.** An offline try is counted separately, sets no
   backoff and ends the pass at once. Two consecutive other failures end a pass
   too.
-- **Order.** Notes before attachments, newest first, ties broken by key in code
-  point order. An attachment waits until its note has left the outbox. A refused
-  note drops its attachments.
+- **Order.** Notes before attachments. Within each, an entry not waiting out a
+  backoff goes first, then newest first, ties broken by key in code point order,
+  so an entry that can never succeed cannot starve older ones (ADR 4). An
+  attachment waits until its note has left the outbox. A refused note drops its
+  attachments and its receipt keeps the words and the reason (ADR 22).
+- **Never private data on the wire in clear text.** The endpoint must be `https`,
+  or `http` to `localhost` or `127.0.0.1`. Otherwise nothing is sent and the
+  notes wait (ADR 20).
+- **Never public.** An automatic report, a report of kind `crash` and a report
+  with `keepPrivate` true are never posted publicly, and the client marks every
+  automatic report `keepPrivate` (ADR 6). A report queued under `always` is not
+  sent after the person says `never` (ADR 7).
+- **Storage is layout 2** (ADR 17): metadata and body per entry, one key per
+  receipt, `audimus.layout` written last, and a one-time migration from layout 1.
+  Change a key name in the contract and the migration together.
 - **Canonical JSON** is hand-written in each client (sorted keys by code point,
-  lower-case `\u00xx` escapes, raw non-ASCII) because standard encoders differ.
-  The envelope vectors pin it.
+  lower-case `\u00xx` escapes, raw non-ASCII, numbers written as JavaScript
+  writes them) because standard encoders differ. The envelope and number vectors
+  pin it (ADR 18).
 - **The public issue never carries private data.** The GitHub link and the issue
   body are built from the note, the app name, version, platform and optional
   item only. Never the email, diagnostics or screenshots. The pre-filled link is
   cut to `maxUrlLength` by trimming the note.
-- **Long values are cut, not refused.** The exception, the stack trace and the
-  item's kind, id and title are cut to their schema limits in code points before
-  a report is saved, so one long lesson sentence cannot get a whole report
-  refused and silently dropped.
+- **Long values are cut, not refused.** The exception, the stack trace, the
+  item's kind, id and title, and the version, build, OS, install and client
+  fields are cut to their schema limits in code points before a report is saved,
+  so one long lesson sentence cannot get a whole report refused and silently
+  dropped. An attachment over its byte limit is left out and reported in
+  `SubmitResult.skipped` (ADR 21).
 - **Server-side checks are the real guard.** `keepPrivate` and
   `trustedDevice` on the client are interface hints; whether a note may be kept
   off GitHub is decided by the server.
@@ -117,8 +132,11 @@ is output: never edit them by hand.
   placeholder must use.
 - A failed on-device save of a note throws `SaveFailedException`, whose
   `message` is the shared `sheet.saveFailed` wording, so apps show it rather than
-  writing their own. A failed attachment save is logged and skipped; a failed
-  automatic crash save returns null.
+  writing their own, and it is the only exception `submit` throws for a value
+  that cannot be written. A failed attachment save is logged and listed in
+  `SubmitResult.skipped`; a failed automatic crash save returns null.
+- Gzip may finish later (`FutureOr`), and a failing encoder means the request
+  goes out uncompressed.
 - `splitLeadingEmoji` splits a wording string into its leading emoji and the
   rest, so UI that shows the emoji as a badge takes it from the contract string
   instead of retyping it. The rule lives in `tools/gen/emoji.py` (reference) and
@@ -161,7 +179,9 @@ CI runs the same, and also `dart pub publish --dry-run`, a pana score check
 `clients/ts` and `kotlinc` over `clients/kotlin`. Format is `dart format` at its
 default 80 columns; keep reformatting out of feature commits. Set
 `AUDIMUS_FORBIDDEN_TERMS` when running the lint: with it empty the scan is
-skipped and the lint says so loudly.
+skipped and the lint says so loudly, and with `AUDIMUS_REQUIRE_FORBIDDEN_TERMS`
+set to `true` an empty list is a failure (CI sets it for every change that is not
+from a fork).
 
 ## Decisions
 

@@ -49,7 +49,7 @@ enum class ReportKind(val wire: String) {
      */
     FEEDBACK("feedback"),
     /**
-     * A report about an error that stopped the app.
+     * A report about an error that stopped the app. It is never posted as a public issue.
      */
     CRASH("crash"),
     /**
@@ -161,7 +161,11 @@ enum class ReceiptStatus(val wire: String) {
      */
     SHIPPED("shipped"),
     /**
-     * The server does not say, and what an unrecognised value is read as. A client shows it as still being checked.
+     * The report was looked at and closed without a change. A client shows it as closed and stops asking about it.
+     */
+    CLOSED("closed"),
+    /**
+     * The server does not say, and what an unrecognised value is read as. A client keeps whatever it last showed for the report.
      */
     UNKNOWN("unknown");
 
@@ -187,21 +191,22 @@ enum class ReceiptStatus(val wire: String) {
  * @property app The app id. Which repository it maps to is server configuration, never part of the contract.
  * @property appVersion The version of the app that sent the report.
  * @property platform The kind of platform the app was running on.
- * @property kind What sort of report this is.
+ * @property kind What sort of report this is. A server never posts a report of kind crash as a public issue.
  * @property reportedAt UTC, whole seconds.
  * @property consent What the person agreed to share with this report.
  * @property schemaVersion The contract version the sender speaks.
  * @property build The app's build number, when it has one.
  * @property osVersion A short description of the operating system or browser version.
  * @property installId A random id made on the device. Never derived from the person.
- * @property automatic True when the person did not write this report, so it is an error report sent after they agreed.
+ * @property clientVersion The client kit that sent the report, as its name and version, such as audimus-dart/0.2.0. It tells a server which kit a report came from and is never shown publicly.
+ * @property automatic True when the person did not write this report, so it is an error report sent after they agreed. A server never posts an automatic report as a public issue.
  * @property entryPoint Where in the app the person opened the feedback sheet from.
- * @property note The person's own words. Posted publicly unless keepPrivate is honoured.
+ * @property note The person's own words. They are posted publicly, unless the report is automatic, is of kind crash or asks to be kept private.
  * @property email An optional address for a reply. Never goes into a public issue.
  * @property item The thing in the app the note is about, when the sheet was opened from one. Only its title, or its id when it has no title, appears in the public issue.
  * @property exception The error type of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused.
  * @property stackTrace The stack trace of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused.
- * @property keepPrivate A request to keep this one off GitHub. Only honoured for a device the server itself trusts, never because the client says so.
+ * @property keepPrivate A request to keep this report off GitHub. A server never posts a report as a public issue when this is true. When it does not trust the device it holds the report instead of ignoring the request, so a request is never turned into a public post. A client sets it true for every automatic report.
  * @property trustedDevice What the app believed about the device when the note was written. Informational: the server decides for itself.
  * @property screenshots Inline screenshots, for senders that make one request. Clients in this kit send each as its own attachment.
  * @property diagnostics Opaque and per app. Only present when the person ticked the box.
@@ -219,6 +224,7 @@ data class Report(
     val build: String? = null,
     val osVersion: String? = null,
     val installId: String? = null,
+    val clientVersion: String? = null,
     val automatic: Boolean = false,
     val entryPoint: EntryPoint? = null,
     val note: String? = null,
@@ -266,7 +272,7 @@ data class ReportConsent(
  *
  * @property name A file name for the screenshot.
  * @property mimeType The media type of the image, such as image/jpeg.
- * @property base64 The image bytes, base64 encoded.
+ * @property base64 The image bytes, base64 encoded. The decoded image may be at most the screenshot byte limit in the protocol constants.
  * @property width The width of the image in pixels.
  * @property height The height of the image in pixels.
  * @property extra Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
@@ -347,6 +353,58 @@ data class StatusReply(
 )
 
 /**
+ * One report a client asks about in a batch.
+ *
+ * @property id The id the server gave when it accepted the report.
+ * @property extra Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+ */
+data class StatusBatchQuery(
+    val id: String,
+    val extra: Map<String, Any?> = emptyMap(),
+)
+
+/**
+ * A client's question about several reports at once.
+ *
+ * @property reports The reports to ask about, at most the number this field allows.
+ * @property extra Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+ */
+data class StatusBatchRequest(
+    val reports: List<StatusBatchQuery>,
+    val extra: Map<String, Any?> = emptyMap(),
+)
+
+/**
+ * How one report is getting on, inside a batch reply.
+ *
+ * @property id The id of the report this entry is about.
+ * @property status How the report is getting on.
+ * @property issueUrl The address of the public issue, once there is one.
+ * @property issueNumber The number of the public issue on GitHub.
+ * @property shippedIn A version number, with or without a leading v.
+ * @property extra Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+ */
+data class StatusBatchEntry(
+    val id: String,
+    val status: ReceiptStatus,
+    val issueUrl: String? = null,
+    val issueNumber: Int? = null,
+    val shippedIn: String? = null,
+    val extra: Map<String, Any?> = emptyMap(),
+)
+
+/**
+ * The server's answer to a batch question. A report the server does not know yet is left out, and the client asks again later.
+ *
+ * @property statuses One entry for each report the server knows.
+ * @property extra Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+ */
+data class StatusBatchReply(
+    val statuses: List<StatusBatchEntry>,
+    val extra: Map<String, Any?> = emptyMap(),
+)
+
+/**
  * The limits and patterns the report schema sets.
  */
 object SchemaLimits {
@@ -378,6 +436,10 @@ object SchemaLimits {
      * The most characters `installId` may have in a `Report`.
      */
     const val REPORT_INSTALL_ID_MAX_LENGTH = 64
+    /**
+     * The most characters `clientVersion` may have in a `Report`.
+     */
+    const val REPORT_CLIENT_VERSION_MAX_LENGTH = 64
     /**
      * The pattern `reportedAt` must match in a `Report`.
      */
@@ -438,4 +500,21 @@ object SchemaLimits {
      * The fewest characters `id` may have in a `AcceptedReply`.
      */
     const val ACCEPTED_REPLY_ID_MIN_LENGTH = 1
+    /**
+     * The fewest characters `id` may have in a `StatusBatchQuery`.
+     */
+    const val STATUS_BATCH_QUERY_ID_MIN_LENGTH = 1
+    /**
+     * The most items `reports` may hold in a `StatusBatchRequest`.
+     */
+    const val STATUS_BATCH_REQUEST_REPORTS_MAX_ITEMS = 50
+    /**
+     * The fewest characters `id` may have in a `StatusBatchEntry`.
+     */
+    const val STATUS_BATCH_ENTRY_ID_MIN_LENGTH = 1
 }
+
+/**
+ * The fields of a report that can reach the public issue, taken from the x-public marking in the report schema.
+ */
+val REPORT_PUBLIC_FIELDS: List<String> = listOf("app", "appVersion", "platform", "note", "item")

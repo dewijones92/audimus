@@ -1,0 +1,20 @@
+{
+  "name": "status is asked in one request when the server offers it",
+  "description": "A person with a long list of notes should cost the server one request when it offers a batch path, and the client should fall back to one request for each report when it does not, without trying the batch path again.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "First" },
+    { "op": "submit", "label": "B", "note": "Second" },
+    { "op": "submit", "label": "C", "note": "Third" },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 3, "remaining": 0 } },
+    { "op": "status", "label": "A", "status": "live" },
+    { "op": "status", "label": "B", "status": "shipped", "shippedIn": "v1.4.0" },
+    { "op": "refresh", "expect": { "changed": 2 } },
+    { "op": "expect", "receipts": ["live", "shipped", "checking"], "batchRequests": 1, "statusRequests": 0 },
+    { "op": "batchEndpoint", "available": false },
+    { "op": "status", "label": "C", "status": "live" },
+    { "op": "refresh", "expect": { "changed": 1 } },
+    { "op": "expect", "receipts": ["live", "shipped", "live"], "batchRequests": 2, "statusRequests": 2 },
+    { "op": "refresh", "expect": { "changed": 0 } },
+    { "op": "expect", "batchRequests": 2, "statusRequests": 4 }
+  ]
+}

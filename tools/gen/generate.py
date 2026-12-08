@@ -30,6 +30,7 @@ def outputs():
         "clients/dart/lib/src/generated/models.g.dart": emit_dart.emit_models(schema),
         "clients/dart/lib/src/generated/strings.g.dart": emit_dart.emit_strings(wordings),
         "clients/dart/lib/src/generated/protocol.g.dart": emit_dart.emit_protocol(protocol, issue, contract_docs),
+        "clients/dart/lib/src/generated/version.g.dart": emit_dart.emit_version(model.dart_package_version()),
         "clients/ts/src/generated/models.generated.ts": emit_ts.emit_models(schema),
         "clients/ts/src/generated/strings.generated.ts": emit_ts.emit_strings(wordings),
         "clients/ts/src/generated/protocol.generated.ts": emit_ts.emit_protocol(protocol, issue, contract_docs),

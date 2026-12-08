@@ -1,0 +1,21 @@
+{
+  "name": "a batch reply that leaves out a report leaves it as it was",
+  "description": "A server that does not know a report yet leaves it out of its batch reply. That is not a failure and not a change: the person keeps seeing what they were last told, and the client asks again at the next refresh.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "One" },
+    { "op": "submit", "label": "B", "note": "Two" },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 2, "remaining": 0 } },
+    { "op": "status", "label": "A", "status": "live", "issueUrl": "https://github.com/example-org/example-app/issues/1" },
+    { "op": "status", "label": "B", "status": "live", "issueUrl": "https://github.com/example-org/example-app/issues/2" },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"statuses\":[]}" } }
+      ]
+    },
+    { "op": "refresh", "expect": { "changed": 0 } },
+    { "op": "expect", "receipts": ["checking", "checking"], "batchRequests": 1, "statusRequests": 0 },
+    { "op": "refresh", "expect": { "changed": 2 } },
+    { "op": "expect", "receipts": ["live", "live"], "batchRequests": 2, "statusRequests": 0 }
+  ]
+}

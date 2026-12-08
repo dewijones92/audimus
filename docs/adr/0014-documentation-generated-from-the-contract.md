@@ -25,12 +25,20 @@ drift from the contract just as copied constants do.
   TypeScript and Kotlin, and docstrings and `#:` comments in Python. It also
   writes `docs/protocol.md`, a readable page of the endpoints, objects,
   enumerations and constants.
-- `generate.py` fails if a description is missing, unknown, or not a single
-  sentence ending with a full stop. `generate.py --check` covers the protocol
-  page too.
+- `generate.py` fails if a description is missing, unknown, or not one line
+  ending with a full stop. It does not check that a description is a single
+  sentence. `generate.py --check` covers the protocol page too.
 - Report fields that reach the public issue carry `x-public: true`. The generator
   checks that the set matches the fields the issue vectors actually use, so the
   protocol page cannot misstate what becomes public.
+- The set is also generated as a list in every language (`reportPublicFields` in
+  Dart and TypeScript, `REPORT_PUBLIC_FIELDS` in Kotlin and Python), so no client
+  writes it again. The hand-written `PublicReport` in the Dart client is checked
+  against it: `generate.py --check` and a Dart test fail if `PublicReport` holds
+  a field that is not marked, lacks one that is, or if the public issue text
+  reads any other field of a report. Generating the `PublicReport` class itself
+  was left out, because its types differ from `Report`'s (the note is always
+  present in a public report).
 - This is the one exception to the no-code-comments rule: comments written by the
   generator from the contract. Hand-written code stays free of comments.
 

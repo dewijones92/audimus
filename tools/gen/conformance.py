@@ -1,4 +1,5 @@
 import json
+import re
 
 import jsonschema_lite
 import reference
@@ -94,4 +95,23 @@ def check_public_fields(model):
             "report schema x-public fields "
             f"{sorted(declared)} differ from the fields the issue vectors use {sorted(used)}"
         )
+    problems.extend(check_dart_public_report(declared))
+    return problems
+
+
+def check_dart_public_report(declared):
+    source = (ROOT / "clients" / "dart" / "lib" / "src" / "issue_text.dart").read_text(encoding="utf-8")
+    start = source.index("final class PublicReport {")
+    end = source.index("\n}\n", start)
+    held = set(re.findall(r"^\s+final\s+[\w<>?]+\s+(\w+);", source[start:end], re.MULTILINE))
+    problems = []
+    if held != declared:
+        problems.append(
+            f"the hand-written PublicReport in issue_text.dart holds {sorted(held)}, "
+            f"but the schema's x-public fields are {sorted(declared)}"
+        )
+    read = set(re.findall(r"\breport\.(\w+)", source))
+    stray = read - declared - {"withNote"}
+    if stray:
+        problems.append(f"issue_text.dart reads {sorted(stray)} from a public report, and they are not x-public fields")
     return problems

@@ -21,7 +21,7 @@ object Protocol {
      */
     const val HEADERS_CONTENT_ENCODING = "Content-Encoding"
     /**
-     * The reply header that asks a client to wait before trying again. A wait longer than the backoff the client would use on its own wins.
+     * The reply header that asks a client to wait before trying again. A client reads it only on a 5xx or on a 404, 408, 425 or 429, and only as a whole number of seconds. It ignores an HTTP date, caps the wait at the longest backoff, and uses it only when it is longer than the backoff the client would use on its own.
      */
     const val HEADERS_RETRY_AFTER = "Retry-After"
     /**
@@ -44,6 +44,46 @@ object Protocol {
      * Where a client asks how a stored report is getting on. The id is the one the server gave when it accepted the report.
      */
     const val PATHS_REPORT_STATUS = "/v1/reports/{id}/status"
+    /**
+     * Where a client asks how several stored reports are getting on in one request. A server that does not offer it answers 404, and the client asks about each report on its own instead.
+     */
+    const val PATHS_STATUS_BATCH = "/v1/status"
+    /**
+     * The largest screenshot a client sends, counted as image bytes before base64. A client refuses a bigger one when the note is saved, and a server may refuse it too.
+     */
+    const val LIMITS_SCREENSHOT_MAX_BYTES = 2097152
+    /**
+     * The largest diagnostics object a client sends, counted as the bytes of its canonical JSON. A client refuses a bigger one when the note is saved.
+     */
+    const val LIMITS_DIAGNOSTICS_MAX_BYTES = 65536
+    /**
+     * The largest request body a server accepts, as it arrives and before any decompression. A server refuses a bigger one with a 413 and a JSON refusal.
+     */
+    const val LIMITS_REQUEST_MAX_BYTES = 4194304
+    /**
+     * The largest a request body may be once decompressed. A server refuses a bigger one with a 413 and a JSON refusal.
+     */
+    const val LIMITS_DECOMPRESSED_MAX_BYTES = 16777216
+    /**
+     * The prefix a client also accepts, in place of https, but only for a development host.
+     */
+    const val ENDPOINT_DEV_PREFIX = "http://"
+    /**
+     * The hosts, separated by commas, that may be reached over plain http for development.
+     */
+    const val ENDPOINT_DEV_HOSTS = "localhost,127.0.0.1"
+    /**
+     * The largest whole number, in either direction, that canonical JSON writes. A larger one is an error, because not every language keeps it exactly.
+     */
+    const val CANONICAL_JSON_MAX_SAFE_INTEGER = 9007199254740991L
+    /**
+     * A number at or above ten to the power of this is written with an exponent, such as 1e+21, and a smaller one in full digits.
+     */
+    const val CANONICAL_JSON_LARGE_EXPONENT = 21
+    /**
+     * A number below ten to the power of this is written with an exponent, such as 1e-7, and a larger one as a plain decimal.
+     */
+    const val CANONICAL_JSON_SMALL_EXPONENT = -6
     /**
      * What every key a client makes starts with.
      */
@@ -81,6 +121,10 @@ object Protocol {
      */
     val REFUSAL_NEVER_FINAL_STATUSES = listOf(404, 408, 425, 429)
     /**
+     * How many characters of a refusal's reason a client keeps beside the note it refused, so a long or hostile reason cannot fill the store.
+     */
+    const val REFUSAL_STORED_REASON_MAX_LENGTH = 500
+    /**
      * The wait after a first failure. It doubles with each further failure.
      */
     const val RETRY_BACKOFF_BASE_SECONDS = 30
@@ -113,11 +157,31 @@ object Protocol {
      */
     const val TIMEOUT_MAX_SECONDS = 360
     /**
-     * The start of the store key of every item waiting to be sent.
+     * The store key that holds the version of the layout the other keys follow.
+     */
+    const val STORAGE_LAYOUT_KEY = "audimus.layout"
+    /**
+     * The layout this version of the protocol writes. A store without the marker, or with an older one, is migrated and then marked.
+     */
+    const val STORAGE_LAYOUT_VERSION = 2
+    /**
+     * The start of the store key of the details of every item waiting to be sent. The details are small and are rewritten after each failed try.
+     */
+    const val STORAGE_ENTRY_PREFIX = "audimus.entry."
+    /**
+     * The start of the store key of the request body of every item waiting to be sent. A body is written once and never rewritten.
+     */
+    const val STORAGE_BODY_PREFIX = "audimus.body."
+    /**
+     * The start of the store key of each of the person's receipts. Each receipt has a key of its own, so two writers never overwrite each other's.
+     */
+    const val STORAGE_RECEIPT_PREFIX = "audimus.receipt."
+    /**
+     * The start of the store key of every item waiting to be sent in layout 1, which kept each whole item under one key. It is read once to migrate and then deleted.
      */
     const val STORAGE_OUTBOX_PREFIX = "audimus.outbox."
     /**
-     * The store key that holds the person's receipts.
+     * The store key that held every receipt as one list in layout 1. It is read once to migrate and then deleted.
      */
     const val STORAGE_RECEIPTS = "audimus.receipts"
     /**

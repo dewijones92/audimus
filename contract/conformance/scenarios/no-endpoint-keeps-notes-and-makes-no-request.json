@@ -1,0 +1,21 @@
+{
+  "name": "no endpoint keeps notes and makes no request",
+  "description": "An app that has no address to send to yet, or a wrong one, must not retry for ever against nothing. Notes are still saved, a pass says plainly that the client is not configured, and everything goes out once an address is set.",
+  "steps": [
+    { "op": "restart", "endpoint": "" },
+    { "op": "submit", "note": "Saved before there is anywhere to send it" },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "notConfigured", "accepted": 0, "retryLater": 0, "remaining": 1 } },
+    { "op": "restart", "endpoint": "http://feedback.example.net" },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "notConfigured", "accepted": 0, "remaining": 1 } },
+    {
+      "op": "expect",
+      "outbox": 1,
+      "requests": 0,
+      "outboxAttempts": [{ "kind": "note", "attempts": 0, "offlineAttempts": 0 }],
+      "receipts": ["waiting"]
+    },
+    { "op": "restart", "endpoint": "https://feedback.example.net" },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "outbox": 0, "serverReports": 1, "requests": 1, "receipts": ["checking"] }
+  ]
+}

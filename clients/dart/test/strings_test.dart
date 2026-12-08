@@ -59,6 +59,7 @@ final Map<String, String Function()> _actual = {
   'strings.receipt.checking': () => _s.receiptChecking,
   'strings.receipt.live': () => _s.receiptLive,
   'strings.receipt.shipped': () => _s.receiptShipped(version: '1.4.0'),
+  'strings.receipt.closed': () => _s.receiptClosed,
   'strings.receipt.refused': () => _s.receiptRefused,
   'strings.support.label': () => _s.supportLabel(app: 'Demo'),
   'tips.sheet.notePlaceholder': () => _s.tipSheetNotePlaceholder,

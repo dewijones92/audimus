@@ -1,0 +1,16 @@
+{
+  "name": "an automatic crash report is not sent after the person says never",
+  "description": "A person who agreed to automatic crash reports and later switches them off must not have a report that was still waiting go out afterwards. Their own notes are not touched.",
+  "steps": [
+    { "op": "crashChoice", "choice": "always" },
+    { "op": "network", "online": false },
+    { "op": "submit", "label": "Mine", "note": "A note I wrote myself" },
+    { "op": "crash", "label": "Crash" },
+    { "op": "expect", "outbox": 2, "requests": 0 },
+    { "op": "crashChoice", "choice": "never" },
+    { "op": "expect", "outbox": 1 },
+    { "op": "network", "online": true },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "outbox": 0, "serverReports": 1, "requests": 1, "requestOrder": ["Mine"], "receipts": ["checking"] }
+  ]
+}

@@ -83,6 +83,10 @@ List<Object?> _asList(Object? value, String key) {
   throw FormatException('Expected "$key" to be a list.', value);
 }
 
+List<Object?> _requiredList(Map<String, Object?> json, String key) {
+  return _asList(json[key], key);
+}
+
 List<Object?>? _optionalList(Map<String, Object?> json, String key) {
   final value = json[key];
   if (value == null) {
@@ -141,7 +145,7 @@ enum ReportPlatform {
 enum ReportKind {
   /// A note the person wrote.
   feedback('feedback'),
-  /// A report about an error that stopped the app.
+  /// A report about an error that stopped the app. It is never posted as a public issue.
   crash('crash'),
   /// A report that carries diagnostics.
   diagnostics('diagnostics');
@@ -224,7 +228,9 @@ enum ReceiptStatus {
   live('live'),
   /// The change it led to has been released, and the reply names the version.
   shipped('shipped'),
-  /// The server does not say, and what an unrecognised value is read as. A client shows it as still being checked.
+  /// The report was looked at and closed without a change. A client shows it as closed and stops asking about it.
+  closed('closed'),
+  /// The server does not say, and what an unrecognised value is read as. A client keeps whatever it last showed for the report.
   unknown('unknown');
 
   const ReceiptStatus(this.wire);
@@ -258,6 +264,7 @@ final class Report {
     this.build,
     this.osVersion,
     this.installId,
+    this.clientVersion,
     this.automatic = false,
     this.entryPoint,
     this.note,
@@ -280,7 +287,7 @@ final class Report {
   final String appVersion;
   /// The kind of platform the app was running on.
   final ReportPlatform platform;
-  /// What sort of report this is.
+  /// What sort of report this is. A server never posts a report of kind crash as a public issue.
   final ReportKind kind;
   /// UTC, whole seconds.
   final String reportedAt;
@@ -294,11 +301,13 @@ final class Report {
   final String? osVersion;
   /// A random id made on the device. Never derived from the person.
   final String? installId;
-  /// True when the person did not write this report, so it is an error report sent after they agreed.
+  /// The client kit that sent the report, as its name and version, such as audimus-dart/0.2.0. It tells a server which kit a report came from and is never shown publicly.
+  final String? clientVersion;
+  /// True when the person did not write this report, so it is an error report sent after they agreed. A server never posts an automatic report as a public issue.
   final bool automatic;
   /// Where in the app the person opened the feedback sheet from.
   final EntryPoint? entryPoint;
-  /// The person's own words. Posted publicly unless keepPrivate is honoured.
+  /// The person's own words. They are posted publicly, unless the report is automatic, is of kind crash or asks to be kept private.
   final String? note;
   /// An optional address for a reply. Never goes into a public issue.
   final String? email;
@@ -308,7 +317,7 @@ final class Report {
   final String? exception;
   /// The stack trace of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused.
   final String? stackTrace;
-  /// A request to keep this one off GitHub. Only honoured for a device the server itself trusts, never because the client says so.
+  /// A request to keep this report off GitHub. A server never posts a report as a public issue when this is true. When it does not trust the device it holds the report instead of ignoring the request, so a request is never turned into a public post. A client sets it true for every automatic report.
   final bool keepPrivate;
   /// What the app believed about the device when the note was written. Informational: the server decides for itself.
   final bool trustedDevice;
@@ -319,7 +328,7 @@ final class Report {
   /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
   final Map<String, Object?> extra;
 
-  static const Set<String> _knownFields = {'idempotencyKey', 'app', 'appVersion', 'platform', 'kind', 'reportedAt', 'consent', 'schemaVersion', 'build', 'osVersion', 'installId', 'automatic', 'entryPoint', 'note', 'email', 'item', 'exception', 'stackTrace', 'keepPrivate', 'trustedDevice', 'screenshots', 'diagnostics'};
+  static const Set<String> _knownFields = {'idempotencyKey', 'app', 'appVersion', 'platform', 'kind', 'reportedAt', 'consent', 'schemaVersion', 'build', 'osVersion', 'installId', 'clientVersion', 'automatic', 'entryPoint', 'note', 'email', 'item', 'exception', 'stackTrace', 'keepPrivate', 'trustedDevice', 'screenshots', 'diagnostics'};
 
   /// Reads a `Report` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
   factory Report.fromJson(Map<String, Object?> json) {
@@ -335,6 +344,7 @@ final class Report {
       build: _optionalString(json, 'build'),
       osVersion: _optionalString(json, 'osVersion'),
       installId: _optionalString(json, 'installId'),
+      clientVersion: _optionalString(json, 'clientVersion'),
       automatic: _boolOr(json, 'automatic', false),
       entryPoint: _mapOptional(_optionalString(json, 'entryPoint'), EntryPoint.fromWire),
       note: _optionalString(json, 'note'),
@@ -365,6 +375,7 @@ final class Report {
       if (build case final value?) 'build': value,
       if (osVersion case final value?) 'osVersion': value,
       if (installId case final value?) 'installId': value,
+      if (clientVersion case final value?) 'clientVersion': value,
       'automatic': automatic,
       if (entryPoint case final value?) 'entryPoint': value.wire,
       if (note case final value?) 'note': value,
@@ -475,7 +486,7 @@ final class ScreenshotPart {
   final String name;
   /// The media type of the image, such as image/jpeg.
   final String mimeType;
-  /// The image bytes, base64 encoded.
+  /// The image bytes, base64 encoded. The decoded image may be at most the screenshot byte limit in the protocol constants.
   final String base64;
   /// The width of the image in pixels.
   final int? width;
@@ -694,6 +705,154 @@ final class StatusReply {
   }
 }
 
+/// One report a client asks about in a batch.
+final class StatusBatchQuery {
+  /// Creates a `StatusBatchQuery`.
+  const StatusBatchQuery({
+    required this.id,
+    this.extra = const <String, Object?>{},
+  });
+
+  /// The id the server gave when it accepted the report.
+  final String id;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+  final Map<String, Object?> extra;
+
+  static const Set<String> _knownFields = {'id'};
+
+  /// Reads a `StatusBatchQuery` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
+  factory StatusBatchQuery.fromJson(Map<String, Object?> json) {
+    return StatusBatchQuery(
+      id: _requiredString(json, 'id'),
+      extra: _unknownFields(json, _knownFields),
+    );
+  }
+
+  /// The JSON form. Fields kept in `extra` are written back.
+  Map<String, Object?> toJson() {
+    return <String, Object?>{
+      ...extra,
+      'id': id,
+    };
+  }
+}
+
+/// A client's question about several reports at once.
+final class StatusBatchRequest {
+  /// Creates a `StatusBatchRequest`.
+  const StatusBatchRequest({
+    required this.reports,
+    this.extra = const <String, Object?>{},
+  });
+
+  /// The reports to ask about, at most the number this field allows.
+  final List<StatusBatchQuery> reports;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+  final Map<String, Object?> extra;
+
+  static const Set<String> _knownFields = {'reports'};
+
+  /// Reads a `StatusBatchRequest` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
+  factory StatusBatchRequest.fromJson(Map<String, Object?> json) {
+    return StatusBatchRequest(
+      reports: (() { final items = _requiredList(json, 'reports'); return [for (final item in items) StatusBatchQuery.fromJson(_asObject(item, 'reports'))]; })(),
+      extra: _unknownFields(json, _knownFields),
+    );
+  }
+
+  /// The JSON form. Fields kept in `extra` are written back.
+  Map<String, Object?> toJson() {
+    return <String, Object?>{
+      ...extra,
+      'reports': [for (final entry in reports) entry.toJson()],
+    };
+  }
+}
+
+/// How one report is getting on, inside a batch reply.
+final class StatusBatchEntry {
+  /// Creates a `StatusBatchEntry`.
+  const StatusBatchEntry({
+    required this.id,
+    required this.status,
+    this.issueUrl,
+    this.issueNumber,
+    this.shippedIn,
+    this.extra = const <String, Object?>{},
+  });
+
+  /// The id of the report this entry is about.
+  final String id;
+  /// How the report is getting on.
+  final ReceiptStatus status;
+  /// The address of the public issue, once there is one.
+  final String? issueUrl;
+  /// The number of the public issue on GitHub.
+  final int? issueNumber;
+  /// A version number, with or without a leading v.
+  final String? shippedIn;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+  final Map<String, Object?> extra;
+
+  static const Set<String> _knownFields = {'id', 'status', 'issueUrl', 'issueNumber', 'shippedIn'};
+
+  /// Reads a `StatusBatchEntry` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
+  factory StatusBatchEntry.fromJson(Map<String, Object?> json) {
+    return StatusBatchEntry(
+      id: _requiredString(json, 'id'),
+      status: ReceiptStatus.fromWire(_requiredString(json, 'status')),
+      issueUrl: _optionalString(json, 'issueUrl'),
+      issueNumber: _optionalInt(json, 'issueNumber'),
+      shippedIn: _optionalString(json, 'shippedIn'),
+      extra: _unknownFields(json, _knownFields),
+    );
+  }
+
+  /// The JSON form. Fields kept in `extra` are written back.
+  Map<String, Object?> toJson() {
+    return <String, Object?>{
+      ...extra,
+      'id': id,
+      'status': status.wire,
+      if (issueUrl case final value?) 'issueUrl': value,
+      if (issueNumber case final value?) 'issueNumber': value,
+      if (shippedIn case final value?) 'shippedIn': value,
+    };
+  }
+}
+
+/// The server's answer to a batch question. A report the server does not know yet is left out, and the client asks again later.
+final class StatusBatchReply {
+  /// Creates a `StatusBatchReply`.
+  const StatusBatchReply({
+    required this.statuses,
+    this.extra = const <String, Object?>{},
+  });
+
+  /// One entry for each report the server knows.
+  final List<StatusBatchEntry> statuses;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+  final Map<String, Object?> extra;
+
+  static const Set<String> _knownFields = {'statuses'};
+
+  /// Reads a `StatusBatchReply` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
+  factory StatusBatchReply.fromJson(Map<String, Object?> json) {
+    return StatusBatchReply(
+      statuses: (() { final items = _requiredList(json, 'statuses'); return [for (final item in items) StatusBatchEntry.fromJson(_asObject(item, 'statuses'))]; })(),
+      extra: _unknownFields(json, _knownFields),
+    );
+  }
+
+  /// The JSON form. Fields kept in `extra` are written back.
+  Map<String, Object?> toJson() {
+    return <String, Object?>{
+      ...extra,
+      'statuses': [for (final entry in statuses) entry.toJson()],
+    };
+  }
+}
+
 /// The limits and patterns the report schema sets.
 abstract final class SchemaLimits {
   /// The pattern `idempotencyKey` must match in a `Report`.
@@ -710,6 +869,8 @@ abstract final class SchemaLimits {
   static const int reportOsVersionMaxLength = 64;
   /// The most characters `installId` may have in a `Report`.
   static const int reportInstallIdMaxLength = 64;
+  /// The most characters `clientVersion` may have in a `Report`.
+  static const int reportClientVersionMaxLength = 64;
   /// The pattern `reportedAt` must match in a `Report`.
   static const String reportReportedAtPattern = r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$';
   /// The most characters `note` may have in a `Report`.
@@ -740,4 +901,13 @@ abstract final class SchemaLimits {
   static const String attachmentUploadAppPattern = r'^[a-z0-9][a-z0-9-]{0,62}$';
   /// The fewest characters `id` may have in a `AcceptedReply`.
   static const int acceptedReplyIdMinLength = 1;
+  /// The fewest characters `id` may have in a `StatusBatchQuery`.
+  static const int statusBatchQueryIdMinLength = 1;
+  /// The most items `reports` may hold in a `StatusBatchRequest`.
+  static const int statusBatchRequestReportsMaxItems = 50;
+  /// The fewest characters `id` may have in a `StatusBatchEntry`.
+  static const int statusBatchEntryIdMinLength = 1;
 }
+
+/// The fields of a report that can reach the public issue, taken from the x-public marking in the report schema.
+const List<String> reportPublicFields = <String>['app', 'appVersion', 'platform', 'note', 'item'];

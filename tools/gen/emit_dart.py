@@ -1,7 +1,7 @@
 import re
 
 import docs
-from model import PLACEHOLDER, flatten
+from model import PLACEHOLDER, PUBLIC_FIELDS_DESCRIPTION, flatten
 from naming import lower_camel, pascal
 
 PLACEHOLDER_TYPES = {"string": "String", "int": "int"}
@@ -362,6 +362,13 @@ def emit_limits(model):
     return "\n".join(lines)
 
 
+def emit_public_fields(model):
+    lines = docs.slash_doc(PUBLIC_FIELDS_DESCRIPTION)
+    names = ", ".join(dart_string(name) for name in model.public_report_fields())
+    lines.append(f"const List<String> reportPublicFields = <String>[{names}];")
+    return "\n".join(lines)
+
+
 def used_helpers(body):
     named = {}
     for block in HELPERS.strip("\n").split("\n\n"):
@@ -383,6 +390,7 @@ def emit_models(model):
     body = [emit_enum(enum) for enum in model.enums]
     body.extend(emit_class(cls) for cls in model.classes)
     body.append(emit_limits(model))
+    body.append(emit_public_fields(model))
     blocks = ["// dart format off"] + used_helpers("\n\n".join(body)) + body
     return "\n\n".join(blocks) + "\n"
 
@@ -427,6 +435,17 @@ def emit_protocol(protocol, issue, contract_docs):
         ),
     ]
     return "\n\n".join(blocks) + "\n"
+
+
+def emit_version(version):
+    description = (
+        "The name and version this client puts in `clientVersion` of every report. "
+        "It is generated from the version in `pubspec.yaml`, so the two cannot differ."
+    )
+    lines = ["// dart format off"]
+    lines.extend(docs.slash_doc(description))
+    lines.append(f"const String audimusClientId = {dart_string('audimus-dart/' + version)};")
+    return "\n".join(lines) + "\n"
 
 
 def dart_parameters(placeholders, types):

@@ -22,8 +22,11 @@ runner and the vectors can fail at all.
 - `contract/conformance/must-fail/` holds cases that must be rejected:
   - `scenarios/` are valid in shape but make a false claim, and the runner must
     fail them;
-  - `malformed/` are invalid against the schema, and both the Python validation
-    and the Dart runner must reject them;
+  - `malformed/` are invalid against the schema, so the Python validation must
+    reject each one. The Dart runner must fail each one too, but it does not
+    validate against the schema: it fails an unknown key or op by its own check,
+    and `an-unknown-receipt-state` because no receipt is in that state, so its
+    `receipts` expectation does not match;
   - `vectors/` are deliberately wrong expectations, and the Python reference must
     reject each case.
   The Dart tests assert that each must-fail case fails.

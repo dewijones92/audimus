@@ -27,26 +27,32 @@ final class _Rig {
     return result.key;
   }
 
-  Future<void> seedAttachment(String key, String parentKey) async {
+  Future<void> seedAttachment(
+    String key,
+    String parentKey, {
+    bool withBody = true,
+  }) async {
     final entry = OutboxEntry(
       key: key,
       kind: OutboxKind.screenshot,
       path: Protocol.pathsAttachments,
-      body: '{}',
       createdAtMs: clock.now.millisecondsSinceEpoch,
+      bodyBytes: 2,
       parentKey: parentKey,
     );
-    await store.write(
-      '${Protocol.storageOutboxPrefix}$key',
-      jsonEncode(entry.toJson()),
-    );
+    await store.write(Outbox.entryStoreKey(key), jsonEncode(entry.toJson()));
+    if (withBody) {
+      await store.write(Outbox.bodyStoreKey(key), '{}');
+    }
   }
 
-  Future<void> seedReceipt(Receipt receipt) =>
-      store.write(Protocol.storageReceipts, jsonEncode([receipt.toJson()]));
+  Future<void> seedReceipt(Receipt receipt) => store.write(
+    ReceiptBook.storeKey(receipt.key),
+    jsonEncode(receipt.toJson()),
+  );
 
   Map<String, Object?> entry(String key) =>
-      jsonDecode(store.snapshot['${Protocol.storageOutboxPrefix}$key']!)
+      jsonDecode(store.snapshot[Outbox.entryStoreKey(key)]!)
           as Map<String, Object?>;
 }
 
@@ -194,7 +200,7 @@ void main() {
       var savedDuringSend = false;
       rig.server.onRequest = (_) {
         savedDuringSend = rig.store.snapshot.containsKey(
-          '${Protocol.storageOutboxPrefix}$key',
+          Outbox.entryStoreKey(key),
         );
       };
       rig.server.setScript([
@@ -208,16 +214,14 @@ void main() {
       ]);
       await rig.client.drain(DrainTrigger.tap);
       expect(savedDuringSend, isTrue);
-      expect(
-        rig.store.snapshot.containsKey('${Protocol.storageOutboxPrefix}$key'),
-        isTrue,
-      );
+      expect(rig.store.snapshot.containsKey(Outbox.entryStoreKey(key)), isTrue);
       rig.server.setScript([]);
       await rig.client.drain(DrainTrigger.tap);
       expect(
-        rig.store.snapshot.containsKey('${Protocol.storageOutboxPrefix}$key'),
+        rig.store.snapshot.containsKey(Outbox.entryStoreKey(key)),
         isFalse,
       );
+      expect(rig.store.snapshot.containsKey(Outbox.bodyStoreKey(key)), isFalse);
     },
   );
 
@@ -344,6 +348,79 @@ void main() {
     expect(receipts.single.key, key);
     expect(receipts.single.state, ReceiptState.refused);
     expect(receipts.single.title, 'refuse me');
+    expect(receipts.single.note, 'refuse me');
+    expect(receipts.single.refusal, 'no');
+  });
+
+  test('a long refusal reason is cut before it is kept', () async {
+    final rig = _Rig();
+    await rig.save('refuse me');
+    rig.server.setScript([
+      {
+        'respond': {
+          'status': 400,
+          'headers': <String, Object?>{},
+          'body': jsonEncode({'refused': 'x' * 5000}),
+        },
+      },
+    ]);
+    await rig.client.drain(DrainTrigger.tap);
+    final receipt = (await rig.client.receipts()).single;
+    expect(receipt.refusal!.length, Protocol.refusalStoredReasonMaxLength);
+  });
+
+  test('a note whose body has gone is dropped and logged', () async {
+    final rig = _Rig();
+    final key = await rig.save('lost body');
+    await rig.store.delete(Outbox.bodyStoreKey(key));
+    final result = await rig.client.drain(DrainTrigger.tap);
+    expect(result.stop, DrainStop.finished);
+    expect(result.remaining, 0);
+    expect(rig.server.requests, isEmpty);
+    expect(
+      rig.client.log.lines().any((line) => line.contains('no body')),
+      isTrue,
+    );
+  });
+
+  test('an automatic report is dropped once consent is gone', () async {
+    final rig = _Rig();
+    await rig.client.setCrashChoice(CrashChoice.always);
+    final key = await rig.client.sendCrashAutomatically(
+      const CrashInfo(errorType: 'StateError'),
+    );
+    expect(key, isNotNull);
+    await rig.store.write(Protocol.storageCrashChoice, CrashChoice.never.name);
+    final result = await rig.client.drain(DrainTrigger.tap);
+    expect(rig.server.requests, isEmpty);
+    expect(result.remaining, 0);
+  });
+
+  test('a pass with nowhere to send to makes no request', () async {
+    final rig = _Rig();
+    await rig.save('saved first');
+    final client = testClient(
+      store: rig.store,
+      server: rig.server,
+      clock: rig.clock,
+      config: testConfig(endpoint: ''),
+    );
+    final result = await client.drain(DrainTrigger.tap);
+    expect(result.stop, DrainStop.notConfigured);
+    expect(result.remaining, 1);
+    expect(rig.server.requests, isEmpty);
+  });
+
+  test('a request made during a pass is run as soon as it ends', () async {
+    final rig = _Rig();
+    await rig.save('first');
+    rig.server.duringRequest = (_) async {
+      await rig.save('second');
+      await rig.client.drain(DrainTrigger.afterSend);
+    };
+    final result = await rig.client.drain(DrainTrigger.tap);
+    expect(result.accepted, 2);
+    expect(result.remaining, 0);
   });
 
   test('every step of a pass is written to the log', () async {

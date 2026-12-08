@@ -19,7 +19,7 @@ export const protocol = {
    */
   headersContentEncoding: "Content-Encoding",
   /**
-   * The reply header that asks a client to wait before trying again. A wait longer than the backoff the client would use on its own wins.
+   * The reply header that asks a client to wait before trying again. A client reads it only on a 5xx or on a 404, 408, 425 or 429, and only as a whole number of seconds. It ignores an HTTP date, caps the wait at the longest backoff, and uses it only when it is longer than the backoff the client would use on its own.
    */
   headersRetryAfter: "Retry-After",
   /**
@@ -42,6 +42,46 @@ export const protocol = {
    * Where a client asks how a stored report is getting on. The id is the one the server gave when it accepted the report.
    */
   pathsReportStatus: "/v1/reports/{id}/status",
+  /**
+   * Where a client asks how several stored reports are getting on in one request. A server that does not offer it answers 404, and the client asks about each report on its own instead.
+   */
+  pathsStatusBatch: "/v1/status",
+  /**
+   * The largest screenshot a client sends, counted as image bytes before base64. A client refuses a bigger one when the note is saved, and a server may refuse it too.
+   */
+  limitsScreenshotMaxBytes: 2097152,
+  /**
+   * The largest diagnostics object a client sends, counted as the bytes of its canonical JSON. A client refuses a bigger one when the note is saved.
+   */
+  limitsDiagnosticsMaxBytes: 65536,
+  /**
+   * The largest request body a server accepts, as it arrives and before any decompression. A server refuses a bigger one with a 413 and a JSON refusal.
+   */
+  limitsRequestMaxBytes: 4194304,
+  /**
+   * The largest a request body may be once decompressed. A server refuses a bigger one with a 413 and a JSON refusal.
+   */
+  limitsDecompressedMaxBytes: 16777216,
+  /**
+   * The prefix a client also accepts, in place of https, but only for a development host.
+   */
+  endpointDevPrefix: "http://",
+  /**
+   * The hosts, separated by commas, that may be reached over plain http for development.
+   */
+  endpointDevHosts: "localhost,127.0.0.1",
+  /**
+   * The largest whole number, in either direction, that canonical JSON writes. A larger one is an error, because not every language keeps it exactly.
+   */
+  canonicalJsonMaxSafeInteger: 9007199254740991,
+  /**
+   * A number at or above ten to the power of this is written with an exponent, such as 1e+21, and a smaller one in full digits.
+   */
+  canonicalJsonLargeExponent: 21,
+  /**
+   * A number below ten to the power of this is written with an exponent, such as 1e-7, and a larger one as a plain decimal.
+   */
+  canonicalJsonSmallExponent: -6,
   /**
    * What every key a client makes starts with.
    */
@@ -79,6 +119,10 @@ export const protocol = {
    */
   refusalNeverFinalStatuses: [404, 408, 425, 429],
   /**
+   * How many characters of a refusal's reason a client keeps beside the note it refused, so a long or hostile reason cannot fill the store.
+   */
+  refusalStoredReasonMaxLength: 500,
+  /**
    * The wait after a first failure. It doubles with each further failure.
    */
   retryBackoffBaseSeconds: 30,
@@ -111,11 +155,31 @@ export const protocol = {
    */
   timeoutMaxSeconds: 360,
   /**
-   * The start of the store key of every item waiting to be sent.
+   * The store key that holds the version of the layout the other keys follow.
+   */
+  storageLayoutKey: "audimus.layout",
+  /**
+   * The layout this version of the protocol writes. A store without the marker, or with an older one, is migrated and then marked.
+   */
+  storageLayoutVersion: 2,
+  /**
+   * The start of the store key of the details of every item waiting to be sent. The details are small and are rewritten after each failed try.
+   */
+  storageEntryPrefix: "audimus.entry.",
+  /**
+   * The start of the store key of the request body of every item waiting to be sent. A body is written once and never rewritten.
+   */
+  storageBodyPrefix: "audimus.body.",
+  /**
+   * The start of the store key of each of the person's receipts. Each receipt has a key of its own, so two writers never overwrite each other's.
+   */
+  storageReceiptPrefix: "audimus.receipt.",
+  /**
+   * The start of the store key of every item waiting to be sent in layout 1, which kept each whole item under one key. It is read once to migrate and then deleted.
    */
   storageOutboxPrefix: "audimus.outbox.",
   /**
-   * The store key that holds the person's receipts.
+   * The store key that held every receipt as one list in layout 1. It is read once to migrate and then deleted.
    */
   storageReceipts: "audimus.receipts",
   /**

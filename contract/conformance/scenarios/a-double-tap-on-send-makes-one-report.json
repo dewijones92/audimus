@@ -1,0 +1,10 @@
+{
+  "name": "a double tap on send makes one report",
+  "description": "A person who taps send twice must not post the same note twice. The key that makes a repeat safe is chosen when the sheet opens, so both taps carry the same one.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "Tapped twice", "doubleTap": true },
+    { "op": "expect", "outbox": 1, "receipts": ["waiting"] },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "outbox": 0, "serverReports": 1, "requests": 1, "receipts": ["checking"] }
+  ]
+}

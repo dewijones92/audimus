@@ -1,0 +1,17 @@
+{
+  "name": "an unrecognised status keeps what the person saw",
+  "description": "A server that one day answers with a status this client has never heard of must not send a posted note back to being checked. The person keeps seeing the last thing they were told.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "Already posted" },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 1, "remaining": 0 } },
+    { "op": "status", "label": "A", "status": "live", "issueUrl": "https://github.com/example-org/example-app/issues/3" },
+    { "op": "refresh", "expect": { "changed": 1 } },
+    { "op": "expect", "receipts": ["live"] },
+    { "op": "status", "label": "A", "status": "archived-by-a-newer-server" },
+    { "op": "refresh", "expect": { "changed": 0 } },
+    { "op": "expect", "receipts": ["live"] },
+    { "op": "status", "label": "A", "status": "held" },
+    { "op": "refresh", "expect": { "changed": 1 } },
+    { "op": "expect", "receipts": ["checking"] }
+  ]
+}

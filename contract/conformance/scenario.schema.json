@@ -34,6 +34,12 @@
         { "$ref": "#/$defs/ServerStep" },
         { "$ref": "#/$defs/DrainStep" },
         { "$ref": "#/$defs/RestartStep" },
+        { "$ref": "#/$defs/CrashChoiceStep" },
+        { "$ref": "#/$defs/CrashStep" },
+        { "$ref": "#/$defs/WithdrawStep" },
+        { "$ref": "#/$defs/StatusStep" },
+        { "$ref": "#/$defs/BatchEndpointStep" },
+        { "$ref": "#/$defs/RefreshStep" },
         { "$ref": "#/$defs/ExpectStep" }
       ]
     },
@@ -46,7 +52,10 @@
         "note": { "type": "string" },
         "label": { "type": "string", "minLength": 1 },
         "screenshots": { "type": "integer", "minimum": 0 },
-        "diagnostics": { "type": "boolean" }
+        "screenshotBytes": { "type": "integer", "minimum": 1 },
+        "diagnostics": { "type": "boolean" },
+        "doubleTap": { "type": "boolean" },
+        "expectSkipped": { "type": "array", "items": { "enum": ["tooLarge", "notSaved"] } }
       }
     },
     "AdvanceStep": {
@@ -84,7 +93,17 @@
         "op": { "const": "drain" },
         "trigger": { "enum": ["launch", "tap", "background", "networkRestored", "afterSend"] },
         "repeat": { "type": "integer", "minimum": 1 },
+        "submitDuring": { "$ref": "#/$defs/SubmitDuring" },
         "expect": { "$ref": "#/$defs/DrainExpect" }
+      }
+    },
+    "SubmitDuring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["note"],
+      "properties": {
+        "note": { "type": "string" },
+        "label": { "type": "string", "minLength": 1 }
       }
     },
     "RestartStep": {
@@ -92,7 +111,73 @@
       "additionalProperties": false,
       "required": ["op"],
       "properties": {
-        "op": { "const": "restart" }
+        "op": { "const": "restart" },
+        "endpoint": { "type": "string" }
+      }
+    },
+    "CrashChoiceStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "choice"],
+      "properties": {
+        "op": { "const": "crashChoice" },
+        "choice": { "enum": ["unset", "always", "never"] }
+      }
+    },
+    "CrashStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "op": { "const": "crash" },
+        "label": { "type": "string", "minLength": 1 }
+      }
+    },
+    "WithdrawStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "label", "withdrawn"],
+      "properties": {
+        "op": { "const": "withdraw" },
+        "label": { "type": "string", "minLength": 1 },
+        "withdrawn": { "type": "boolean" }
+      }
+    },
+    "StatusStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "label", "status"],
+      "properties": {
+        "op": { "const": "status" },
+        "label": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "minLength": 1 },
+        "issueUrl": { "type": "string" },
+        "shippedIn": { "type": "string" }
+      }
+    },
+    "BatchEndpointStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "available"],
+      "properties": {
+        "op": { "const": "batchEndpoint" },
+        "available": { "type": "boolean" }
+      }
+    },
+    "RefreshStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "op": { "const": "refresh" },
+        "expect": { "$ref": "#/$defs/RefreshExpect" }
+      }
+    },
+    "RefreshExpect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "changed": { "type": "integer", "minimum": 0 }
       }
     },
     "ExpectStep": {
@@ -105,12 +190,24 @@
         "serverReports": { "type": "integer", "minimum": 0 },
         "serverAttachments": { "type": "integer", "minimum": 0 },
         "requests": { "type": "integer", "minimum": 0 },
+        "statusRequests": { "type": "integer", "minimum": 0 },
+        "batchRequests": { "type": "integer", "minimum": 0 },
         "requestOrder": { "type": "array", "items": { "type": "string" } },
         "outboxAttempts": { "type": "array", "items": { "$ref": "#/$defs/OutboxAttempts" } },
         "receipts": {
           "type": "array",
-          "items": { "enum": ["waiting", "checking", "live", "shipped", "refused"] }
-        }
+          "items": { "enum": ["waiting", "checking", "live", "shipped", "closed", "refused", "missing"] }
+        },
+        "refusedNotes": { "type": "array", "items": { "$ref": "#/$defs/RefusedNote" } }
+      }
+    },
+    "RefusedNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["note", "reason"],
+      "properties": {
+        "note": { "type": "string" },
+        "reason": { "type": "string" }
       }
     },
     "OutboxAttempts": {
@@ -127,7 +224,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "stop": { "enum": ["finished", "offline", "noSignal", "budget", "alreadyRunning"] },
+        "stop": { "enum": ["finished", "offline", "noSignal", "budget", "alreadyRunning", "notConfigured"] },
         "accepted": { "type": "integer", "minimum": 0 },
         "refused": { "type": "integer", "minimum": 0 },
         "retryLater": { "type": "integer", "minimum": 0 },

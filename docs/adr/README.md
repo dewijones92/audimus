@@ -22,3 +22,9 @@ same change as the code (see `CLAUDE.md`).
 | 14 | [Documentation generated from the contract](0014-documentation-generated-from-the-contract.md) | Accepted |
 | 15 | [Conformance files are validated and must-fail cases are kept](0015-conformance-files-are-validated-and-must-fail-cases-are-kept.md) | Accepted |
 | 16 | [A dev server for trying a client by hand](0016-a-dev-server-for-trying-a-client-by-hand.md) | Accepted |
+| 17 | [Storage layout 2, and the one-time move from layout 1](0017-storage-layout-2-and-its-migration.md) | Accepted |
+| 18 | [Canonical JSON writes numbers one way in every client](0018-canonical-json-numbers.md) | Accepted |
+| 19 | [Receipts: one batch status request, and a closed state](0019-batch-status-and-the-closed-state.md) | Accepted |
+| 20 | [The endpoint rule, and what a client does with no usable endpoint](0020-the-endpoint-rule-and-not-configured.md) | Accepted |
+| 21 | [Attachments have byte limits, applied when they are saved](0021-attachment-byte-limits.md) | Accepted |
+| 22 | [Withdrawing a waiting note, and keeping a refused one](0022-withdrawing-a-note-and-keeping-a-refused-one.md) | Accepted |

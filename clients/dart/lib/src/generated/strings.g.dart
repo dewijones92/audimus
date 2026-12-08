@@ -10,7 +10,7 @@ abstract interface class AudimusStrings {
   String get sheetNoteLabel;
   /// Wording for `strings.sheet.publicNotice`. In the English text it reads: "🌍 Your note is posted as a public issue on GitHub so everyone can see it, add ideas and follow along. Please leave out anything private."
   String get sheetPublicNotice;
-  /// Wording for `strings.sheet.shareSummary`. In the English text it reads: "📋 We share your note, the app name and version, and your device type."
+  /// Wording for `strings.sheet.shareSummary`. In the English text it reads: "📋 We receive your note, the app name, version and build, your device type and system version, a random id for this install, and the version of this kit. After a crash we also receive the error and its stack trace. If your note is public, only the note, the app name and version, your device type and the item you are writing about go into the public issue. Everything else stays private, and a crash report is private all through."
   String get sheetShareSummary;
   /// Wording for `strings.sheet.itemChip`. In the English text it reads: "📌 About: {item}"
   String sheetItemChip({required String item});
@@ -88,6 +88,8 @@ abstract interface class AudimusStrings {
   String get receiptLive;
   /// Wording for `strings.receipt.shipped`. In the English text it reads: "🚀 Shipped in v{version}, thanks to you!"
   String receiptShipped({required String version});
+  /// Wording for `strings.receipt.closed`. In the English text it reads: "📕 Closed. Thank you for telling us."
+  String get receiptClosed;
   /// Wording for `strings.receipt.refused`. In the English text it reads: "🙁 Sorry, we couldn't accept that one."
   String get receiptRefused;
   /// Wording for `strings.support.label`. In the English text it reads: "❤️ Support {app}"
@@ -126,7 +128,7 @@ final class AudimusStringsEn implements AudimusStrings {
   String get sheetPublicNotice => '🌍 Your note is posted as a public issue on GitHub so everyone can see it, add ideas and follow along. Please leave out anything private.';
 
   @override
-  String get sheetShareSummary => '📋 We share your note, the app name and version, and your device type.';
+  String get sheetShareSummary => '📋 We receive your note, the app name, version and build, your device type and system version, a random id for this install, and the version of this kit. After a crash we also receive the error and its stack trace. If your note is public, only the note, the app name and version, your device type and the item you are writing about go into the public issue. Everything else stays private, and a crash report is private all through.';
 
   @override
   String sheetItemChip({required String item}) => '📌 About: ${item}';
@@ -241,6 +243,9 @@ final class AudimusStringsEn implements AudimusStrings {
 
   @override
   String receiptShipped({required String version}) => '🚀 Shipped in v${version}, thanks to you!';
+
+  @override
+  String get receiptClosed => '📕 Closed. Thank you for telling us.';
 
   @override
   String get receiptRefused => '🙁 Sorry, we couldn\'t accept that one.';

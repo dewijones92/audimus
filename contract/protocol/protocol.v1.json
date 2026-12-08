@@ -15,7 +15,23 @@
   "paths": {
     "reports": "/v1/reports",
     "attachments": "/v1/attachments",
-    "reportStatus": "/v1/reports/{id}/status"
+    "reportStatus": "/v1/reports/{id}/status",
+    "statusBatch": "/v1/status"
+  },
+  "limits": {
+    "screenshotMaxBytes": 2097152,
+    "diagnosticsMaxBytes": 65536,
+    "requestMaxBytes": 4194304,
+    "decompressedMaxBytes": 16777216
+  },
+  "endpoint": {
+    "devPrefix": "http://",
+    "devHosts": "localhost,127.0.0.1"
+  },
+  "canonicalJson": {
+    "maxSafeInteger": 9007199254740991,
+    "largeExponent": 21,
+    "smallExponent": -6
   },
   "idempotencyKey": {
     "prefix": "ak_",
@@ -30,7 +46,8 @@
   },
   "refusal": {
     "field": "refused",
-    "neverFinalStatuses": [404, 408, 425, 429]
+    "neverFinalStatuses": [404, 408, 425, 429],
+    "storedReasonMaxLength": 500
   },
   "retry": {
     "backoffBaseSeconds": 30,
@@ -45,6 +62,11 @@
     "maxSeconds": 360
   },
   "storage": {
+    "layoutKey": "audimus.layout",
+    "layoutVersion": 2,
+    "entryPrefix": "audimus.entry.",
+    "bodyPrefix": "audimus.body.",
+    "receiptPrefix": "audimus.receipt.",
     "outboxPrefix": "audimus.outbox.",
     "receipts": "audimus.receipts",
     "diagnosticsChoice": "audimus.prefs.diagnostics",

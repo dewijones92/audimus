@@ -1,0 +1,27 @@
+{
+  "name": "refreshing status stops after two failures",
+  "description": "A server that is failing must not be asked about every receipt in turn. Refreshing the list stops after two failures in a row, so opening it never turns into hundreds of requests, and the next refresh starts again.",
+  "steps": [
+    { "op": "batchEndpoint", "available": false },
+    { "op": "submit", "label": "A", "note": "One" },
+    { "op": "submit", "label": "B", "note": "Two" },
+    { "op": "submit", "label": "C", "note": "Three" },
+    { "op": "submit", "label": "D", "note": "Four" },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 4, "remaining": 0 } },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": { "status": 503, "headers": { "Content-Type": "text/html" }, "body": "<html>Unavailable</html>" },
+          "times": 20
+        }
+      ]
+    },
+    { "op": "refresh", "expect": { "changed": 0 } },
+    { "op": "expect", "batchRequests": 1, "statusRequests": 2, "receipts": ["checking", "checking", "checking", "checking"] },
+    { "op": "server", "script": [] },
+    { "op": "status", "label": "D", "status": "live" },
+    { "op": "refresh", "expect": { "changed": 1 } },
+    { "op": "expect", "statusRequests": 6, "receipts": ["checking", "checking", "checking", "live"] }
+  ]
+}

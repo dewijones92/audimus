@@ -10,7 +10,7 @@ abstract final class Protocol {
   static const String headersContentType = 'Content-Type';
   /// The header that says a request body is compressed. It is optional.
   static const String headersContentEncoding = 'Content-Encoding';
-  /// The reply header that asks a client to wait before trying again. A wait longer than the backoff the client would use on its own wins.
+  /// The reply header that asks a client to wait before trying again. A client reads it only on a 5xx or on a 404, 408, 425 or 429, and only as a whole number of seconds. It ignores an HTTP date, caps the wait at the longest backoff, and uses it only when it is longer than the backoff the client would use on its own.
   static const String headersRetryAfter = 'Retry-After';
   /// The media type of every request and reply body.
   static const String mediaTypesJson = 'application/json';
@@ -22,6 +22,26 @@ abstract final class Protocol {
   static const String pathsAttachments = '/v1/attachments';
   /// Where a client asks how a stored report is getting on. The id is the one the server gave when it accepted the report.
   static const String pathsReportStatus = '/v1/reports/{id}/status';
+  /// Where a client asks how several stored reports are getting on in one request. A server that does not offer it answers 404, and the client asks about each report on its own instead.
+  static const String pathsStatusBatch = '/v1/status';
+  /// The largest screenshot a client sends, counted as image bytes before base64. A client refuses a bigger one when the note is saved, and a server may refuse it too.
+  static const int limitsScreenshotMaxBytes = 2097152;
+  /// The largest diagnostics object a client sends, counted as the bytes of its canonical JSON. A client refuses a bigger one when the note is saved.
+  static const int limitsDiagnosticsMaxBytes = 65536;
+  /// The largest request body a server accepts, as it arrives and before any decompression. A server refuses a bigger one with a 413 and a JSON refusal.
+  static const int limitsRequestMaxBytes = 4194304;
+  /// The largest a request body may be once decompressed. A server refuses a bigger one with a 413 and a JSON refusal.
+  static const int limitsDecompressedMaxBytes = 16777216;
+  /// The prefix a client also accepts, in place of https, but only for a development host.
+  static const String endpointDevPrefix = 'http://';
+  /// The hosts, separated by commas, that may be reached over plain http for development.
+  static const String endpointDevHosts = 'localhost,127.0.0.1';
+  /// The largest whole number, in either direction, that canonical JSON writes. A larger one is an error, because not every language keeps it exactly.
+  static const int canonicalJsonMaxSafeInteger = 9007199254740991;
+  /// A number at or above ten to the power of this is written with an exponent, such as 1e+21, and a smaller one in full digits.
+  static const int canonicalJsonLargeExponent = 21;
+  /// A number below ten to the power of this is written with an exponent, such as 1e-7, and a larger one as a plain decimal.
+  static const int canonicalJsonSmallExponent = -6;
   /// What every key a client makes starts with.
   static const String idempotencyKeyPrefix = 'ak_';
   /// How many random characters follow the prefix.
@@ -40,6 +60,8 @@ abstract final class Protocol {
   static const String refusalField = 'refused';
   /// Statuses that are never a final refusal, even with a JSON body: not found, request timeout, too early and too many requests.
   static const List<int> refusalNeverFinalStatuses = [404, 408, 425, 429];
+  /// How many characters of a refusal's reason a client keeps beside the note it refused, so a long or hostile reason cannot fill the store.
+  static const int refusalStoredReasonMaxLength = 500;
   /// The wait after a first failure. It doubles with each further failure.
   static const int retryBackoffBaseSeconds = 30;
   /// The longest the wait grows to.
@@ -56,9 +78,19 @@ abstract final class Protocol {
   static const int timeoutMinSeconds = 45;
   /// The longest request timeout.
   static const int timeoutMaxSeconds = 360;
-  /// The start of the store key of every item waiting to be sent.
+  /// The store key that holds the version of the layout the other keys follow.
+  static const String storageLayoutKey = 'audimus.layout';
+  /// The layout this version of the protocol writes. A store without the marker, or with an older one, is migrated and then marked.
+  static const int storageLayoutVersion = 2;
+  /// The start of the store key of the details of every item waiting to be sent. The details are small and are rewritten after each failed try.
+  static const String storageEntryPrefix = 'audimus.entry.';
+  /// The start of the store key of the request body of every item waiting to be sent. A body is written once and never rewritten.
+  static const String storageBodyPrefix = 'audimus.body.';
+  /// The start of the store key of each of the person's receipts. Each receipt has a key of its own, so two writers never overwrite each other's.
+  static const String storageReceiptPrefix = 'audimus.receipt.';
+  /// The start of the store key of every item waiting to be sent in layout 1, which kept each whole item under one key. It is read once to migrate and then deleted.
   static const String storageOutboxPrefix = 'audimus.outbox.';
-  /// The store key that holds the person's receipts.
+  /// The store key that held every receipt as one list in layout 1. It is read once to migrate and then deleted.
   static const String storageReceipts = 'audimus.receipts';
   /// The store key that remembers whether the diagnostics box was ticked last time.
   static const String storageDiagnosticsChoice = 'audimus.prefs.diagnostics';

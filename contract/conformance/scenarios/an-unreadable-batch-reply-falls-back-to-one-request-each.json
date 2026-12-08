@@ -1,0 +1,22 @@
+{
+  "name": "an unreadable batch reply falls back to one request each",
+  "description": "A server, proxy or sign-in page that answers the batch path with something that is not a batch reply must not leave a person's notes stuck at being checked. The client asks about each report on its own for that refresh, and tries the batch path again at the next one.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "One" },
+    { "op": "submit", "label": "B", "note": "Two" },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 2, "remaining": 0 } },
+    { "op": "status", "label": "A", "status": "live", "issueUrl": "https://github.com/example-org/example-app/issues/1" },
+    { "op": "status", "label": "B", "status": "live", "issueUrl": "https://github.com/example-org/example-app/issues/2" },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 201, "headers": { "Content-Type": "application/json" }, "body": "{\"id\":\"report-1\"}" } }
+      ]
+    },
+    { "op": "refresh", "expect": { "changed": 2 } },
+    { "op": "expect", "receipts": ["live", "live"], "batchRequests": 1, "statusRequests": 2 },
+    { "op": "status", "label": "A", "status": "shipped", "shippedIn": "v1.4.0" },
+    { "op": "refresh", "expect": { "changed": 1 } },
+    { "op": "expect", "receipts": ["shipped", "live"], "batchRequests": 2, "statusRequests": 2 }
+  ]
+}

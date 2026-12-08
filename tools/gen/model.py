@@ -10,6 +10,14 @@ ISSUE_PATH = ROOT / "contract" / "issue" / "issue.v1.json"
 PROTOCOL_DOCS_PATH = ROOT / "contract" / "protocol" / "protocol.v1.docs.json"
 ISSUE_DOCS_PATH = ROOT / "contract" / "issue" / "issue.v1.docs.json"
 STRINGS_DIR = ROOT / "contract" / "strings"
+DART_PUBSPEC_PATH = ROOT / "clients" / "dart" / "pubspec.yaml"
+
+
+def dart_package_version():
+    match = re.search(r"^version:\s*(\S+)\s*$", DART_PUBSPEC_PATH.read_text(encoding="utf-8"), re.MULTILINE)
+    if not match:
+        raise SystemExit("clients/dart/pubspec.yaml has no version line")
+    return match.group(1)
 
 CONSTRAINT_KEYWORDS = ("maxLength", "minLength", "maxItems", "pattern")
 SCALAR_KINDS = {"string": "string", "integer": "int", "boolean": "bool"}
@@ -57,6 +65,11 @@ class ClassDef:
         return [f for f in self.fields if f.required] + [f for f in self.fields if not f.required]
 
 
+PUBLIC_FIELDS_DESCRIPTION = (
+    "The fields of a report that can reach the public issue, taken from the x-public marking in the report schema."
+)
+
+
 @dataclass
 class Constraint:
     owner: str
@@ -70,6 +83,10 @@ class Model:
     enums: list = field(default_factory=list)
     classes: list = field(default_factory=list)
     constraints: list = field(default_factory=list)
+
+    def public_report_fields(self):
+        report = next(cls for cls in self.classes if cls.name == "Report")
+        return [item.name for item in report.fields if item.public]
 
 
 def load_json(path):

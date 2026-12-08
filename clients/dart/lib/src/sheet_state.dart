@@ -8,7 +8,9 @@ import 'text.dart';
 final class SheetState {
   const SheetState._({
     required this.config,
+    required this.reportKey,
     required this.entryPoint,
+    required this.prefill,
     required this.note,
     required this.email,
     required this.includeDiagnostics,
@@ -20,6 +22,7 @@ final class SheetState {
 
   factory SheetState.open(
     AudimusConfig config, {
+    required String reportKey,
     EntryPoint? entryPoint,
     ReportItem? item,
     CrashInfo? crash,
@@ -33,16 +36,19 @@ final class SheetState {
             : item != null
             ? EntryPoint.item
             : EntryPoint.menu);
+    final prefill =
+        crash == null
+            ? ''
+            : strings.crashPrefill(
+              app: config.appName,
+              errorType: crash.errorType,
+            );
     return SheetState._(
       config: config,
+      reportKey: reportKey,
       entryPoint: resolvedEntry,
-      note:
-          crash == null
-              ? ''
-              : strings.crashPrefill(
-                app: config.appName,
-                errorType: crash.errorType,
-              ),
+      prefill: prefill,
+      note: prefill,
       email: '',
       includeDiagnostics: rememberedDiagnostics,
       includeScreenshot: false,
@@ -53,6 +59,8 @@ final class SheetState {
   }
 
   final AudimusConfig config;
+  final String reportKey;
+  final String prefill;
   final EntryPoint entryPoint;
   final String note;
   final String email;
@@ -69,11 +77,15 @@ final class SheetState {
           ? strings.sheetTitle(app: config.appName)
           : strings.crashTitle(app: config.appName);
 
-  bool get keepPrivateVisible => config.trustedDevice;
+  bool get isCrash => crash != null;
+
+  bool get keepPrivateVisible => config.trustedDevice && !isCrash;
 
   bool get keepPrivate => config.trustedDevice && keepPrivateTicked;
 
-  bool get publicNoticeRequired => !keepPrivate;
+  bool get isPrivate => keepPrivate || isCrash;
+
+  bool get publicNoticeRequired => !isPrivate;
 
   String get trimmedNote => trimAscii(note);
 
@@ -84,16 +96,20 @@ final class SheetState {
 
   bool get emailValid => trimmedEmail.isEmpty || looksLikeEmail(trimmedEmail);
 
-  bool get canSend => trimmedNote.isNotEmpty && !noteTooLong && emailValid;
+  bool get noteUntouched =>
+      prefill.isNotEmpty && trimmedNote == trimAscii(prefill);
 
-  bool get githubLinkVisible => !keepPrivate && trimmedNote.isNotEmpty;
+  bool get canSend =>
+      trimmedNote.isNotEmpty && !noteUntouched && !noteTooLong && emailValid;
+
+  bool get githubLinkVisible => !isPrivate && trimmedNote.isNotEmpty;
 
   PublicReport get publicReport => PublicReport(
     note: note,
     app: config.app,
     appVersion: config.appVersion,
     platform: config.platform.wire,
-    item: item,
+    item: cappedItem(item),
   );
 
   String? githubUrl() =>
@@ -130,7 +146,9 @@ final class SheetState {
     bool clearItem = false,
   }) => SheetState._(
     config: config,
+    reportKey: reportKey,
     entryPoint: entryPoint,
+    prefill: prefill,
     note: note ?? this.note,
     email: email ?? this.email,
     includeDiagnostics: includeDiagnostics ?? this.includeDiagnostics,

@@ -30,8 +30,9 @@
   ],
   "packageRules": [
     {
-      "description": "Flutter, pana and the Dart minimum SDK move together, so a person decides when",
+      "description": "Flutter and pana are updated together in one pull request, and never merged automatically. The minimum Dart SDK in the minimum-SDK job and the Kotlin compiler version with its checksum are not tracked here: a person changes them by hand.",
       "matchDepNames": ["flutter/flutter", "pana"],
+      "groupName": "Flutter and pana",
       "automerge": false
     }
   ]

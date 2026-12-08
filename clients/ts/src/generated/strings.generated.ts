@@ -19,7 +19,7 @@ export interface AudimusStrings {
    */
   readonly sheetPublicNotice: string;
   /**
-   * Wording for `strings.sheet.shareSummary`. In the English text it reads: "📋 We share your note, the app name and version, and your device type."
+   * Wording for `strings.sheet.shareSummary`. In the English text it reads: "📋 We receive your note, the app name, version and build, your device type and system version, a random id for this install, and the version of this kit. After a crash we also receive the error and its stack trace. If your note is public, only the note, the app name and version, your device type and the item you are writing about go into the public issue. Everything else stays private, and a crash report is private all through."
    */
   readonly sheetShareSummary: string;
   /**
@@ -175,6 +175,10 @@ export interface AudimusStrings {
    */
   receiptShipped(values: { version: string }): string;
   /**
+   * Wording for `strings.receipt.closed`. In the English text it reads: "📕 Closed. Thank you for telling us."
+   */
+  readonly receiptClosed: string;
+  /**
    * Wording for `strings.receipt.refused`. In the English text it reads: "🙁 Sorry, we couldn't accept that one."
    */
   readonly receiptRefused: string;
@@ -220,7 +224,7 @@ export const audimusStringsEn: AudimusStrings = {
   sheetIntro: "🙌 Tell us what's working, what isn't, or what you'd love to see.",
   sheetNoteLabel: "✏️ Your note",
   sheetPublicNotice: "🌍 Your note is posted as a public issue on GitHub so everyone can see it, add ideas and follow along. Please leave out anything private.",
-  sheetShareSummary: "📋 We share your note, the app name and version, and your device type.",
+  sheetShareSummary: "📋 We receive your note, the app name, version and build, your device type and system version, a random id for this install, and the version of this kit. After a crash we also receive the error and its stack trace. If your note is public, only the note, the app name and version, your device type and the item you are writing about go into the public issue. Everything else stays private, and a crash report is private all through.",
   sheetItemChip: ({ item }) => `📌 About: ${item}`,
   sheetEmailLabel: "📧 Reply email (optional)",
   sheetEmailPrivate: "🔒 Only used if we need to ask you something. It is never put in the public issue.",
@@ -259,6 +263,7 @@ export const audimusStringsEn: AudimusStrings = {
   receiptChecking: "⏳ Having a quick check first",
   receiptLive: "✅ Posted! 🎉 Follow it here",
   receiptShipped: ({ version }) => `🚀 Shipped in v${version}, thanks to you!`,
+  receiptClosed: "📕 Closed. Thank you for telling us.",
   receiptRefused: "🙁 Sorry, we couldn't accept that one.",
   supportLabel: ({ app }) => `❤️ Support ${app}`,
   tipSheetNotePlaceholder: "What would you like to tell us?",

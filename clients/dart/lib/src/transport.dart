@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'canonical_json.dart';
 import 'generated/models.g.dart';
 import 'generated/protocol.g.dart';
 import 'log_buffer.dart';
@@ -36,7 +37,7 @@ final class TransportResponse {
 typedef SendFunction =
     Future<TransportResponse> Function(TransportRequest request);
 
-typedef GzipEncoder = List<int> Function(List<int> bytes);
+typedef GzipEncoder = FutureOr<List<int>> Function(List<int> bytes);
 
 final class OfflineException implements Exception {
   const OfflineException([this.message = 'The device is offline.']);
@@ -97,6 +98,32 @@ final class StatusUnavailable extends StatusResult {
   const StatusUnavailable(this.reason);
 
   final NotYetReason reason;
+}
+
+sealed class BatchResult {
+  const BatchResult();
+}
+
+final class BatchFound extends BatchResult {
+  const BatchFound(this.reply);
+
+  final StatusBatchReply reply;
+}
+
+final class BatchUnavailable extends BatchResult {
+  const BatchUnavailable(this.reason);
+
+  final NotYetReason reason;
+}
+
+NotYetReason _statusFailureReason(int status) {
+  if (status == 404) {
+    return NotYetReason.notFound;
+  }
+  if (status >= 500) {
+    return NotYetReason.serverError;
+  }
+  return NotYetReason.unrecognised;
 }
 
 Duration sendTimeout(int bytes) {
@@ -217,12 +244,23 @@ final class Transport {
   }) async {
     final plain = utf8.encode(body);
     final encoder = _gzip;
-    final bytes = encoder == null ? plain : encoder(plain);
+    List<int> bytes = plain;
+    var compressed = false;
+    if (encoder != null) {
+      try {
+        bytes = await encoder(plain);
+        compressed = true;
+      } on Object catch (error) {
+        _log.add(
+          'POST $path key=$idempotencyKey -> compression failed '
+          '(${error.runtimeType}), sending uncompressed',
+        );
+      }
+    }
     final headers = <String, String>{
       Protocol.headersContentType: Protocol.mediaTypesJson,
       Protocol.headersIdempotencyKey: idempotencyKey,
-      if (encoder != null)
-        Protocol.headersContentEncoding: Protocol.encodingsGzip,
+      if (compressed) Protocol.headersContentEncoding: Protocol.encodingsGzip,
     };
     final request = TransportRequest(
       method: 'POST',
@@ -282,7 +320,7 @@ final class Transport {
         }
       }
       _log.add('GET $path status=${response.status} -> unavailable');
-      return const StatusUnavailable(NotYetReason.unrecognised);
+      return StatusUnavailable(_statusFailureReason(response.status));
     } on OfflineException {
       return const StatusUnavailable(NotYetReason.offline);
     } on FormatException catch (error) {
@@ -291,6 +329,50 @@ final class Transport {
     } on Object catch (error) {
       _log.add('GET $path -> ${error.runtimeType} while checking');
       return const StatusUnavailable(NotYetReason.noAnswer);
+    }
+  }
+
+  Future<BatchResult> fetchStatusBatch(List<String> reportIds) async {
+    const path = Protocol.pathsStatusBatch;
+    final body = utf8.encode(
+      canonicalJson(
+        StatusBatchRequest(
+          reports: [for (final id in reportIds) StatusBatchQuery(id: id)],
+        ).toJson(),
+      ),
+    );
+    final request = TransportRequest(
+      method: 'POST',
+      url: Uri.parse('$_endpoint$path'),
+      headers: const <String, String>{
+        Protocol.headersContentType: Protocol.mediaTypesJson,
+      },
+      body: body,
+      timeout: sendTimeout(body.length),
+    );
+    try {
+      final response = await _send(request).timeout(request.timeout);
+      if (response.status == 200) {
+        final parsed = _jsonObject(response.body);
+        if (parsed != null) {
+          final reply = StatusBatchReply.fromJson(parsed);
+          _log.add(
+            'POST $path asked=${reportIds.length} '
+            'answered=${reply.statuses.length}',
+          );
+          return BatchFound(reply);
+        }
+      }
+      _log.add('POST $path status=${response.status} -> unavailable');
+      return BatchUnavailable(_statusFailureReason(response.status));
+    } on OfflineException {
+      return const BatchUnavailable(NotYetReason.offline);
+    } on FormatException catch (error) {
+      _log.add('POST $path -> unreadable status reply: ${error.message}');
+      return const BatchUnavailable(NotYetReason.unrecognised);
+    } on Object catch (error) {
+      _log.add('POST $path -> ${error.runtimeType} while checking');
+      return const BatchUnavailable(NotYetReason.noAnswer);
     }
   }
 

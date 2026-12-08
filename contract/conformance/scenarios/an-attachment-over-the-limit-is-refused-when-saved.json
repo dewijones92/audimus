@@ -1,0 +1,12 @@
+{
+  "name": "an attachment over the limit is refused when saved",
+  "description": "A screenshot too big for any server to take must not be saved and uploaded for ever. The note is saved without it, and the result says what was left out so the app can tell the person.",
+  "steps": [
+    { "op": "submit", "label": "Big", "note": "With a huge screenshot", "screenshots": 1, "screenshotBytes": 2097153, "expectSkipped": ["tooLarge"] },
+    { "op": "expect", "outbox": 1 },
+    { "op": "submit", "label": "Fits", "note": "With a screenshot at the limit", "screenshots": 1, "screenshotBytes": 2097152, "expectSkipped": [] },
+    { "op": "expect", "outbox": 3 },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 3, "remaining": 0 } },
+    { "op": "expect", "serverReports": 2, "serverAttachments": 1 }
+  ]
+}

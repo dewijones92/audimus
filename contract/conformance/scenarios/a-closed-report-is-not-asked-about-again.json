@@ -1,0 +1,19 @@
+{
+  "name": "a closed report is not asked about again",
+  "description": "Once the server says a report is closed, nothing more will change, so the client stops asking and the person's list is not slowed by it.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "Closed without a change" },
+    { "op": "submit", "label": "B", "note": "Still open" },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 2, "remaining": 0 } },
+    { "op": "status", "label": "A", "status": "closed" },
+    { "op": "status", "label": "B", "status": "live", "issueUrl": "https://github.com/example-org/example-app/issues/7" },
+    { "op": "refresh", "expect": { "changed": 2 } },
+    { "op": "expect", "receipts": ["closed", "live"], "batchRequests": 1, "statusRequests": 0 },
+    { "op": "refresh", "expect": { "changed": 0 } },
+    { "op": "expect", "receipts": ["closed", "live"], "batchRequests": 2, "statusRequests": 0 },
+    { "op": "status", "label": "B", "status": "closed" },
+    { "op": "refresh", "expect": { "changed": 1 } },
+    { "op": "refresh", "expect": { "changed": 0 } },
+    { "op": "expect", "receipts": ["closed", "closed"], "batchRequests": 3, "statusRequests": 0 }
+  ]
+}

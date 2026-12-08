@@ -1,0 +1,32 @@
+{
+  "name": "a refused note keeps its text and the reason",
+  "description": "When the server refuses a note for good, the words the person wrote are not thrown away with it. The app can show them again, next to the reason, so the person can copy them or try again.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "A note the server will not take" },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": {
+            "status": 422,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{\"refused\":\"too many reports today\"}"
+          }
+        }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 0, "refused": 1, "remaining": 0 } },
+    {
+      "op": "expect",
+      "outbox": 0,
+      "receipts": ["refused"],
+      "refusedNotes": [{ "note": "A note the server will not take", "reason": "too many reports today" }]
+    },
+    { "op": "restart" },
+    {
+      "op": "expect",
+      "receipts": ["refused"],
+      "refusedNotes": [{ "note": "A note the server will not take", "reason": "too many reports today" }]
+    }
+  ]
+}

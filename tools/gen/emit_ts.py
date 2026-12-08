@@ -1,7 +1,7 @@
 import json
 
 import docs
-from model import PLACEHOLDER, flatten
+from model import PLACEHOLDER, PUBLIC_FIELDS_DESCRIPTION, flatten
 from naming import lower_camel, pascal
 
 TS_TYPES = {"string": "string", "int": "number", "bool": "boolean"}
@@ -81,6 +81,10 @@ def emit_models(model):
         limits.append(f"  {name}: {ts_value(constraint.value)},")
     limits.append("} as const;")
     blocks.append("\n".join(limits))
+    public = docs.star_doc(PUBLIC_FIELDS_DESCRIPTION)
+    names = ", ".join(ts_string(name) for name in model.public_report_fields())
+    public.append(f"export const reportPublicFields = [{names}] as const;")
+    blocks.append("\n".join(public))
     return "\n\n".join(blocks) + "\n"
 
 

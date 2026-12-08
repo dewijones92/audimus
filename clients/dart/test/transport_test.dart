@@ -155,6 +155,45 @@ void main() {
       );
     });
 
+    test('an encoder that finishes later is waited for', () async {
+      TransportRequest? seen;
+      await _post(
+        _transport((request) async {
+          seen = request;
+          return const TransportResponse(status: 202, body: '{"id":"r1"}');
+        }, gzip: (bytes) async => bytes.reversed.toList()),
+        body: 'abc',
+      );
+      expect(seen!.body, utf8.encode('cba'));
+      expect(
+        seen!.headers[Protocol.headersContentEncoding],
+        Protocol.encodingsGzip,
+      );
+    });
+
+    test('an encoder that fails sends the body plain and says so', () async {
+      TransportRequest? seen;
+      final log = LogBuffer();
+      final outcome = await _post(
+        _transport(
+          (request) async {
+            seen = request;
+            return const TransportResponse(status: 202, body: '{"id":"r1"}');
+          },
+          gzip: (bytes) => throw StateError('no compression here'),
+          log: log,
+        ),
+        body: 'abc',
+      );
+      expect(outcome, isA<Accepted>());
+      expect(seen!.body, utf8.encode('abc'));
+      expect(
+        seen!.headers.containsKey(Protocol.headersContentEncoding),
+        isFalse,
+      );
+      expect(log.lines().first, contains('compression failed'));
+    });
+
     test('sizes the timeout from the bytes actually sent', () async {
       TransportRequest? seen;
       await _post(
@@ -292,6 +331,19 @@ void main() {
       expect(result, isA<StatusUnavailable>());
     });
 
+    test('says why a status could not be had', () async {
+      Future<NotYetReason> reasonFor(int status) async {
+        final result = await _transport(
+          (request) async => TransportResponse(status: status, body: ''),
+        ).fetchStatus('r1');
+        return (result as StatusUnavailable).reason;
+      }
+
+      expect(await reasonFor(404), NotYetReason.notFound);
+      expect(await reasonFor(503), NotYetReason.serverError);
+      expect(await reasonFor(400), NotYetReason.unrecognised);
+    });
+
     test('a page that is not JSON is unavailable', () async {
       final result = await _transport(
         (request) async => const TransportResponse(status: 200, body: '<html>'),
@@ -314,6 +366,57 @@ void main() {
         (request) async => throw const OfflineException(),
       ).fetchStatus('r1');
       expect((result as StatusUnavailable).reason, NotYetReason.offline);
+    });
+  });
+
+  group('Transport.fetchStatusBatch', () {
+    test('asks about every id in one canonical request', () async {
+      TransportRequest? seen;
+      final result = await _transport((request) async {
+        seen = request;
+        return const TransportResponse(
+          status: 200,
+          body:
+              '{"statuses":[{"id":"r1","status":"live"},'
+              '{"id":"r2","status":"closed"}]}',
+        );
+      }).fetchStatusBatch(['r1', 'r2']);
+      expect(seen!.method, 'POST');
+      expect(seen!.url.path, Protocol.pathsStatusBatch);
+      expect(utf8.decode(seen!.body), '{"reports":[{"id":"r1"},{"id":"r2"}]}');
+      expect(seen!.headers, {
+        Protocol.headersContentType: Protocol.mediaTypesJson,
+      });
+      final reply = (result as BatchFound).reply;
+      expect(reply.statuses.map((entry) => entry.id), ['r1', 'r2']);
+      expect(reply.statuses.last.status, ReceiptStatus.closed);
+    });
+
+    test('says why a batch could not be had', () async {
+      Future<NotYetReason> reasonFor(int status) async {
+        final result = await _transport(
+          (request) async => TransportResponse(status: status, body: ''),
+        ).fetchStatusBatch(['r1']);
+        return (result as BatchUnavailable).reason;
+      }
+
+      expect(await reasonFor(404), NotYetReason.notFound);
+      expect(await reasonFor(502), NotYetReason.serverError);
+      expect(await reasonFor(400), NotYetReason.unrecognised);
+    });
+
+    test('a reply that is not a batch is unavailable', () async {
+      final result = await _transport(
+        (request) async => const TransportResponse(status: 200, body: '{}'),
+      ).fetchStatusBatch(['r1']);
+      expect((result as BatchUnavailable).reason, NotYetReason.unrecognised);
+    });
+
+    test('being offline is reported as offline', () async {
+      final result = await _transport(
+        (request) async => throw const OfflineException(),
+      ).fetchStatusBatch(['r1']);
+      expect((result as BatchUnavailable).reason, NotYetReason.offline);
     });
   });
 }

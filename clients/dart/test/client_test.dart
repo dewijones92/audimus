@@ -6,13 +6,13 @@ import 'package:test/test.dart';
 import 'support/fake_world.dart';
 
 final class _Rig {
-  _Rig({bool trusted = false, GzipEncoder? gzip}) {
-    config = testConfig(trustedDevice: trusted);
+  _Rig({bool trusted = false, GzipEncoder? gzip, AudimusConfig? config}) {
+    this.config = config ?? testConfig(trustedDevice: trusted);
     client = testClient(
       store: store,
       server: server,
       clock: clock,
-      config: config,
+      config: this.config,
       gzip: gzip,
     );
   }
@@ -25,16 +25,42 @@ final class _Rig {
 
   List<String> get outboxKeys => [
     for (final key in store.snapshot.keys)
-      if (key.startsWith(Protocol.storageOutboxPrefix))
-        key.substring(Protocol.storageOutboxPrefix.length),
+      if (key.startsWith(Protocol.storageEntryPrefix))
+        key.substring(Protocol.storageEntryPrefix.length),
   ];
 
-  Map<String, Object?> body(String key) {
-    final entry =
-        jsonDecode(store.snapshot['${Protocol.storageOutboxPrefix}$key']!)
-            as Map<String, Object?>;
-    return jsonDecode(entry['body']! as String) as Map<String, Object?>;
+  Map<String, Object?> body(String key) =>
+      jsonDecode(store.snapshot[Outbox.bodyStoreKey(key)]!)
+          as Map<String, Object?>;
+
+  Map<String, Object?> entry(String key) =>
+      jsonDecode(store.snapshot[Outbox.entryStoreKey(key)]!)
+          as Map<String, Object?>;
+}
+
+final class _ReadFailsFor implements AudimusStore {
+  _ReadFailsFor(this._inner, this._key);
+
+  final MemoryStore _inner;
+  final String _key;
+
+  @override
+  Future<String?> read(String key) {
+    if (key == _key) {
+      throw StateError('read failed');
+    }
+    return _inner.read(key);
   }
+
+  @override
+  Future<void> write(String key, String value) => _inner.write(key, value);
+
+  @override
+  Future<void> delete(String key) => _inner.delete(key);
+
+  @override
+  Future<List<String>> keysWithPrefix(String prefix) =>
+      _inner.keysWithPrefix(prefix);
 }
 
 void main() {
@@ -92,8 +118,195 @@ void main() {
         expect(body['keepPrivate'], false);
         expect(body['trustedDevice'], false);
         expect(body['idempotencyKey'], result.key);
+        expect(body['clientVersion'], audimusClientId);
       },
     );
+
+    test('uses the key the sheet was opened with', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet()).withNote('Hello');
+      final result = await rig.client.submit(state);
+      expect(result.key, state.reportKey);
+    });
+
+    test('tapping send twice makes one report', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet()).withNote('Hello');
+      final results = await Future.wait([
+        rig.client.submit(state),
+        rig.client.submit(state),
+      ]);
+      expect(results[0].key, results[1].key);
+      expect(rig.outboxKeys, [state.reportKey]);
+      final later = await rig.client.submit(state);
+      expect(later.key, state.reportKey);
+      expect(rig.outboxKeys, [state.reportKey]);
+    });
+
+    test('a sheet that failed to save can be sent again', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet()).withNote('Hello');
+      final poisoned = state.attachItem(
+        const ReportItem(extra: {'bad': double.nan}),
+      );
+      await expectLater(
+        rig.client.submit(poisoned),
+        throwsA(isA<SaveFailedException>()),
+      );
+      expect(rig.outboxKeys, isEmpty);
+      final result = await rig.client.submit(state);
+      expect(rig.outboxKeys, [result.key]);
+    });
+
+    test('an unwritable value is a failed save, not a crash', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet(
+        item: const ReportItem(extra: {'ratio': double.infinity}),
+      )).withNote('Hello');
+      await expectLater(
+        rig.client.submit(state),
+        throwsA(
+          isA<SaveFailedException>().having(
+            (error) => error.cause,
+            'cause',
+            isA<ArgumentError>(),
+          ),
+        ),
+      );
+    });
+
+    test('cuts every long field of the report to its limit', () async {
+      final config = AudimusConfig(
+        app: 'example-app',
+        appVersion: 'v' * 100,
+        platform: ReportPlatform.android,
+        endpoint: 'https://feedback.example.net',
+        githubRepo: 'example-org/example-app',
+        build: 'b' * 100,
+        osVersion: 'o' * 100,
+        installId: 'i' * 100,
+      );
+      final rig = _Rig(config: config);
+      final state = (await rig.client.openSheet()).withNote('Hello');
+      final body = rig.body((await rig.client.submit(state)).key);
+      expect(
+        (body['appVersion']! as String).length,
+        SchemaLimits.reportAppVersionMaxLength,
+      );
+      expect(
+        (body['build']! as String).length,
+        SchemaLimits.reportBuildMaxLength,
+      );
+      expect(
+        (body['osVersion']! as String).length,
+        SchemaLimits.reportOsVersionMaxLength,
+      );
+      expect(
+        (body['installId']! as String).length,
+        SchemaLimits.reportInstallIdMaxLength,
+      );
+    });
+
+    test('cuts a screenshot name and media type to their limits', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet())
+          .withNote('Hello')
+          .withScreenshot(true);
+      final result = await rig.client.submit(
+        state,
+        screenshots: [
+          ScreenshotPart(name: 'n' * 300, mimeType: 'm' * 300, base64: 'AAAA'),
+        ],
+      );
+      final shot =
+          rig.body(result.attachmentKeys.single)['screenshot']!
+              as Map<String, Object?>;
+      expect(
+        (shot['name']! as String).length,
+        SchemaLimits.screenshotPartNameMaxLength,
+      );
+      expect(
+        (shot['mimeType']! as String).length,
+        SchemaLimits.screenshotPartMimeTypeMaxLength,
+      );
+    });
+
+    test('leaves out a screenshot over the byte limit and says so', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet())
+          .withNote('Hello')
+          .withScreenshot(true);
+      final result = await rig.client.submit(
+        state,
+        screenshots: [
+          testScreenshot(1, bytes: Protocol.limitsScreenshotMaxBytes + 1),
+          testScreenshot(2, bytes: Protocol.limitsScreenshotMaxBytes),
+        ],
+      );
+      expect(result.attachmentKeys, ['${result.key}.s2']);
+      expect(result.skipped.single.kind, AttachmentKind.screenshot);
+      expect(result.skipped.single.number, 1);
+      expect(result.skipped.single.reason, SkipReason.tooLarge);
+      expect(rig.outboxKeys, [result.key, '${result.key}.s2']);
+    });
+
+    test('leaves out diagnostics over the byte limit and says so', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet())
+          .withNote('Hello')
+          .withDiagnostics(true);
+      final result = await rig.client.submit(
+        state,
+        diagnostics: {'log': 'x' * Protocol.limitsDiagnosticsMaxBytes},
+      );
+      expect(result.attachmentKeys, isEmpty);
+      expect(result.skipped.single.kind, AttachmentKind.diagnostics);
+      expect(result.skipped.single.reason, SkipReason.tooLarge);
+      expect(rig.outboxKeys, [result.key]);
+    });
+
+    test('diagnostics at the byte limit are kept', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet())
+          .withNote('Hello')
+          .withDiagnostics(true);
+      const overhead = '{"log":""}'.length;
+      final filler = 'x' * (Protocol.limitsDiagnosticsMaxBytes - overhead);
+      final result = await rig.client.submit(
+        state,
+        diagnostics: {'log': filler},
+      );
+      expect(result.skipped, isEmpty);
+      expect(result.attachmentKeys, ['${result.key}.d']);
+    });
+
+    test('diagnostics with an unwritable number are not saved', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet())
+          .withNote('Hello')
+          .withDiagnostics(true);
+      final result = await rig.client.submit(
+        state,
+        diagnostics: {'ratio': double.nan},
+      );
+      expect(result.skipped.single.reason, SkipReason.notSaved);
+      expect(rig.outboxKeys, [result.key]);
+    });
+
+    test('writes doubles in diagnostics the way every client does', () async {
+      final rig = _Rig();
+      final state = (await rig.client.openSheet())
+          .withNote('Hello')
+          .withDiagnostics(true);
+      final result = await rig.client.submit(
+        state,
+        diagnostics: {'battery': 0.82, 'load': 100.0, 'peak': 1e21},
+      );
+      expect(
+        rig.store.snapshot[Outbox.bodyStoreKey('${result.key}.d')],
+        contains('"battery":0.82,"load":100,"peak":1e+21'),
+      );
+    });
 
     test('leaves the email out when it is blank', () async {
       final rig = _Rig();
@@ -291,15 +504,17 @@ void main() {
       final result = await rig.client.submit(
         (await rig.client.openSheet()).withNote('Hi'),
       );
-      final entry =
-          jsonDecode(
-                rig
-                    .store
-                    .snapshot['${Protocol.storageOutboxPrefix}${result.key}']!,
-              )
-              as Map<String, Object?>;
-      final stored = entry['body']! as String;
+      final stored = rig.store.snapshot[Outbox.bodyStoreKey(result.key)]!;
       expect(canonicalJson(jsonDecode(stored)), stored);
+    });
+
+    test('keeps the size of the body beside the entry', () async {
+      final rig = _Rig();
+      final result = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Hi \u{1F389}'),
+      );
+      final stored = rig.store.snapshot[Outbox.bodyStoreKey(result.key)]!;
+      expect(rig.entry(result.key)['bodyBytes'], utf8.encode(stored).length);
     });
   });
 
@@ -361,10 +576,55 @@ void main() {
         expect(body['entryPoint'], 'crash');
         expect(body['exception'], 'StateError');
         expect(body['stackTrace'], '#0 main');
+        expect(body['clientVersion'], audimusClientId);
         expect(body.containsKey('note'), isFalse);
         expect(body['consent'], {'diagnostics': false, 'screenshot': false});
       },
     );
+
+    test('an automatic report always asks to be kept private', () async {
+      final rig = _Rig();
+      await rig.client.setCrashChoice(CrashChoice.always);
+      final key = await rig.client.sendCrashAutomatically(crash);
+      expect(rig.body(key!)['keepPrivate'], true);
+      expect(rig.entry(key)['automatic'], true);
+    });
+
+    test('switching to never drops a waiting automatic report', () async {
+      final rig = _Rig();
+      await rig.client.setCrashChoice(CrashChoice.always);
+      final crashKey = (await rig.client.sendCrashAutomatically(crash))!;
+      final mine = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('My own note'),
+      );
+      expect(rig.outboxKeys, unorderedEquals([crashKey, mine.key]));
+      await rig.client.setCrashChoice(CrashChoice.never);
+      expect(rig.outboxKeys, [mine.key]);
+      expect(
+        rig.store.snapshot.containsKey(Outbox.bodyStoreKey(crashKey)),
+        isFalse,
+      );
+    });
+
+    test('an unreadable crash choice sends nothing, without a throw', () async {
+      final store = MemoryStore();
+      final client = testClient(
+        store: _ReadFailsFor(store, Protocol.storageCrashChoice),
+        server: FakeServer(),
+        clock: FakeClock(),
+      );
+      expect(await client.sendCrashAutomatically(crash), isNull);
+      expect(
+        store.snapshot.keys.where(
+          (key) => key.startsWith(Protocol.storageEntryPrefix),
+        ),
+        isEmpty,
+      );
+      expect(
+        client.log.lines().any((line) => line.contains('could not be read')),
+        isTrue,
+      );
+    });
 
     test(
       'cuts an enormous stack trace and a long error name to the limits',
@@ -395,7 +655,8 @@ void main() {
 
     test('a crash sheet carries the stack trace and the error name', () async {
       final rig = _Rig();
-      final state = await rig.client.openSheet(crash: crash);
+      final opened = await rig.client.openSheet(crash: crash);
+      final state = opened.withNote('${opened.note} I was rotating');
       final result = await rig.client.submit(state);
       final body = rig.body(result.key);
       expect(body['kind'], 'crash');
@@ -464,9 +725,13 @@ void main() {
       final receipt = (await rig.client.receipts()).single;
       expect(receipt.state, ReceiptState.live);
       expect(receipt.issueUrl, isNull);
+      final stored = rig.store.snapshot.entries.where(
+        (entry) => entry.key.startsWith(Protocol.storageReceiptPrefix),
+      );
+      expect(stored, isNotEmpty);
       expect(
-        rig.store.snapshot[Protocol.storageReceipts],
-        isNot(contains('javascript')),
+        stored.any((entry) => entry.value.contains('javascript')),
+        isFalse,
       );
     });
 
@@ -584,9 +849,11 @@ void main() {
       );
       var onDisk = false;
       rig.server.onRequest = (request) {
-        onDisk = rig.store.snapshot.containsKey(
-          '${Protocol.storageOutboxPrefix}${request.key}',
-        );
+        onDisk =
+            rig.store.snapshot.containsKey(
+              Outbox.entryStoreKey(request.key!),
+            ) &&
+            rig.store.snapshot.containsKey(Outbox.bodyStoreKey(request.key!));
       };
       await rig.client.drain(DrainTrigger.tap);
       expect(onDisk, isTrue);
@@ -603,6 +870,327 @@ void main() {
         rig.server.requests.single.headers[Protocol.headersContentEncoding],
         Protocol.encodingsGzip,
       );
+    });
+
+    test('compresses with an encoder that works in the background', () async {
+      final rig = _Rig(gzip: (bytes) async => bytes.reversed.toList());
+      await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Squash me later'),
+      );
+      await rig.client.drain(DrainTrigger.tap);
+      expect(
+        rig.server.requests.single.headers[Protocol.headersContentEncoding],
+        Protocol.encodingsGzip,
+      );
+    });
+
+    test('writes the layout marker the first time it is used', () async {
+      final rig = _Rig();
+      await rig.client.waitingCount();
+      expect(
+        rig.store.snapshot[Protocol.storageLayoutKey],
+        '${Protocol.storageLayoutVersion}',
+      );
+    });
+  });
+
+  group('withdrawing', () {
+    test('takes a waiting note and its attachments back', () async {
+      final rig = _Rig();
+      final result = await rig.client.submit(
+        (await rig.client.openSheet())
+            .withNote('Changed my mind')
+            .withScreenshot(true),
+        screenshots: [testScreenshot(1)],
+      );
+      expect(await rig.client.withdraw(result.key), isTrue);
+      expect(rig.outboxKeys, isEmpty);
+      expect(
+        rig.store.snapshot.keys.where(
+          (key) => key.startsWith(Protocol.storageBodyPrefix),
+        ),
+        isEmpty,
+      );
+      expect(await rig.client.receipts(), isEmpty);
+    });
+
+    test('cannot take back a note the server already has', () async {
+      final rig = _Rig();
+      final result = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Too late'),
+      );
+      await rig.client.drain(DrainTrigger.tap);
+      expect(await rig.client.withdraw(result.key), isFalse);
+      expect((await rig.client.receipts()).single.state, ReceiptState.checking);
+    });
+
+    test('says no to a key it does not know', () async {
+      final rig = _Rig();
+      expect(await rig.client.withdraw('ak_nothing'), isFalse);
+    });
+
+    test('is refused while the note is being sent', () async {
+      final rig = _Rig();
+      final result = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('In flight'),
+      );
+      bool? withdrawn;
+      rig.server.duringRequest = (_) async {
+        withdrawn = await rig.client.withdraw(result.key);
+      };
+      final drained = await rig.client.drain(DrainTrigger.tap);
+      expect(withdrawn, isFalse);
+      expect(drained.accepted, 1);
+      expect(rig.server.reports.keys, [result.key]);
+    });
+  });
+
+  group('dismissing a receipt', () {
+    test('removes it from the list for good', () async {
+      final rig = _Rig();
+      final result = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Done with this'),
+      );
+      await rig.client.drain(DrainTrigger.tap);
+      await rig.client.dismissReceipt(result.key);
+      expect(await rig.client.receipts(), isEmpty);
+    });
+  });
+
+  group('changes', () {
+    test('announces a save, a withdrawal and a pass', () async {
+      final rig = _Rig();
+      var announced = 0;
+      final subscription = rig.client.changes.listen((_) => announced++);
+      final result = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Watch me'),
+      );
+      await Future<void>.delayed(Duration.zero);
+      final afterSave = announced;
+      expect(afterSave, greaterThan(0));
+
+      await rig.client.drain(DrainTrigger.tap);
+      await Future<void>.delayed(Duration.zero);
+      final afterDrain = announced;
+      expect(afterDrain, greaterThan(afterSave));
+
+      final second = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('And me'),
+      );
+      await rig.client.withdraw(second.key);
+      await Future<void>.delayed(Duration.zero);
+      expect(announced, greaterThan(afterDrain + 1));
+      expect(result.key, isNotEmpty);
+      await subscription.cancel();
+    });
+
+    test('goes quiet after dispose and does not throw', () async {
+      final rig = _Rig();
+      await rig.client.dispose();
+      await rig.client.submit(
+        (await rig.client.openSheet()).withNote('After dispose'),
+      );
+      expect(await rig.client.waitingCount(), 1);
+    });
+  });
+
+  group('after sending', () {
+    const strings = AudimusStringsEn();
+
+    Future<AfterSubmit> afterSending(_Rig rig, {bool online = true}) async {
+      final result = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Hello'),
+      );
+      rig.server.online = online;
+      final drained = await rig.client.drain(DrainTrigger.afterSend);
+      return rig.client.afterSubmit(result, drained);
+    }
+
+    test('says thank you once the note has gone', () async {
+      final after = await afterSending(_Rig());
+      expect(after.message, strings.sheetThanks);
+      expect(after.receiptLine, strings.receiptChecking);
+    });
+
+    test('says it is saved on the device when there is no signal', () async {
+      final after = await afterSending(_Rig(), online: false);
+      expect(after.message, strings.sheetSavedOffline);
+      expect(after.receiptLine, strings.receiptWaiting);
+    });
+
+    test(
+      'says it is saved and sending when the pass could not finish it',
+      () async {
+        final rig = _Rig();
+        rig.server.setScript([
+          {
+            'respond': {
+              'status': 500,
+              'headers': <String, Object?>{},
+              'body': '',
+            },
+          },
+        ]);
+        final after = await afterSending(rig);
+        expect(after.message, strings.sheetSaved);
+        expect(after.receiptLine, strings.receiptWaiting);
+      },
+    );
+
+    test(
+      'says it is saved on the device when there is nowhere to send',
+      () async {
+        final rig = _Rig(config: testConfig(endpoint: ''));
+        final after = await afterSending(rig);
+        expect(after.message, strings.sheetSavedOffline);
+      },
+    );
+  });
+
+  group('refreshing receipts', () {
+    Future<_Rig> rigWithSent(int count) async {
+      final rig = _Rig();
+      for (var index = 0; index < count; index++) {
+        await rig.client.submit(
+          (await rig.client.openSheet()).withNote('Note $index'),
+        );
+        rig.clock.advance(const Duration(seconds: 1));
+      }
+      await rig.client.drain(DrainTrigger.tap);
+      return rig;
+    }
+
+    test('asks for fifty reports at most in one request', () async {
+      final rig = await rigWithSent(3);
+      expect(await rig.client.refreshReceipts(), 0);
+      expect(rig.server.batchRequests, 1);
+      expect(rig.server.statusRequests, 0);
+    });
+
+    test('makes no request when nothing is open', () async {
+      final rig = _Rig();
+      expect(await rig.client.refreshReceipts(), 0);
+      expect(rig.server.requests, isEmpty);
+    });
+
+    test('makes no request when there is nowhere to send', () async {
+      final rig = await rigWithSent(2);
+      final before = rig.server.requests.length;
+      final insecure = testClient(
+        store: rig.store,
+        server: rig.server,
+        clock: rig.clock,
+        config: testConfig(endpoint: 'http://feedback.example.net'),
+      );
+      expect(await insecure.refreshReceipts(), 0);
+      expect(rig.server.requests.length, before);
+    });
+
+    test(
+      'a reply that is not a batch falls back for that refresh only',
+      () async {
+        final rig = await rigWithSent(2);
+        for (final receipt in await rig.client.receipts()) {
+          rig.server.statusReplies[receipt.reportId!] = const TransportResponse(
+            status: 200,
+            body: '{"status":"live"}',
+          );
+        }
+        rig.server.setScript([
+          {
+            'respond': {
+              'status': 201,
+              'headers': <String, Object?>{},
+              'body': '{"id":"report-1"}',
+            },
+          },
+        ]);
+        expect(await rig.client.refreshReceipts(), 2);
+        expect(rig.server.batchRequests, 1);
+        expect(rig.server.statusRequests, 2);
+        expect(
+          (await rig.client.receipts()).map((receipt) => receipt.state),
+          everyElement(ReceiptState.live),
+        );
+
+        expect(await rig.client.refreshReceipts(), 0);
+        expect(rig.server.batchRequests, 2);
+        expect(rig.server.statusRequests, 2);
+      },
+    );
+
+    test('a batch reply that is not JSON falls back too', () async {
+      final rig = await rigWithSent(1);
+      rig.server.statusReplies[(await rig.client.receipts()).single.reportId!] =
+          const TransportResponse(status: 200, body: '{"status":"live"}');
+      rig.server.setScript([
+        {
+          'respond': {
+            'status': 200,
+            'headers': <String, Object?>{},
+            'body': '<html>Sign in</html>',
+          },
+        },
+      ]);
+      expect(await rig.client.refreshReceipts(), 1);
+      expect(rig.server.statusRequests, 1);
+    });
+
+    test(
+      'a batch reply that names only some reports leaves the rest',
+      () async {
+        final rig = await rigWithSent(2);
+        final ids = [
+          for (final receipt in await rig.client.receipts()) receipt.reportId!,
+        ];
+        rig.server.setScript([
+          {
+            'respond': {
+              'status': 200,
+              'headers': <String, Object?>{},
+              'body': '{"statuses":[{"id":"${ids.first}","status":"live"}]}',
+            },
+          },
+        ]);
+        expect(await rig.client.refreshReceipts(), 1);
+        final states = {
+          for (final receipt in await rig.client.receipts())
+            receipt.reportId!: receipt.state,
+        };
+        expect(states[ids.first], ReceiptState.live);
+        expect(states[ids.last], ReceiptState.checking);
+        expect(rig.server.statusRequests, 0);
+      },
+    );
+
+    test('stops when the time for a pass has run out', () async {
+      final rig = await rigWithSent(3);
+      rig.server.batchAvailable = false;
+      rig.server.onRequest =
+          (_) => rig.clock.advance(const Duration(seconds: 300));
+      await rig.client.refreshReceipts();
+      expect(rig.server.statusRequests, 1);
+      expect(
+        rig.client.log.lines().any((line) => line.contains('out of time')),
+        isTrue,
+      );
+    });
+
+    test('a report the server does not know yet is not a failure', () async {
+      final rig = await rigWithSent(3);
+      rig.server.batchAvailable = false;
+      rig.server.setScript([
+        {
+          'respond': {
+            'status': 404,
+            'headers': <String, Object?>{},
+            'body': '',
+          },
+          'times': 3,
+        },
+      ]);
+      await rig.client.refreshReceipts();
+      expect(rig.server.statusRequests, 3);
     });
   });
 }

@@ -2,7 +2,7 @@
 
 Every client, in every language, must agree with these files. They are the executable form of the contract.
 
-- `vectors/` holds pure input and output pairs: canonical JSON, titles, keys, the issue body, the GitHub link, support links, the app name wording, response classification and the retry budget. The Python reference in `tools/gen/reference.py` checks them on every `generate.py --check`, so a vector that disagrees with the reference fails CI before any client sees it.
+- `vectors/` holds pure input and output pairs: canonical JSON, the numbers canonical JSON writes (and the ones it rejects), titles, keys, the issue body, the GitHub link, support links, the endpoint rule, the app name wording, response classification and the retry budget. The Python reference in `tools/gen/reference.py` checks them on every `generate.py --check`, so a vector that disagrees with the reference fails CI before any client sees it.
 - `scenarios/` holds scripted conversations between a client and a fake server on a fake clock. They check behaviour that no single function owns: what stays in the outbox, in what order things are sent, and when a pass stops.
 
 - `scenario.schema.json` is a JSON Schema for scenario files. Every object in it refuses keys it does not list, so a misspelt key is an error and never a silent no-op. `generate.py --check` validates every scenario against it, and the Dart runner reads its allowed keys from the same file.
@@ -35,12 +35,18 @@ Steps run in order. Each has an `op`.
 
 | op | fields | meaning |
 | --- | --- | --- |
-| `submit` | `note`, optional `label`, `screenshots` (count), `diagnostics` (bool) | Save a report as the person pressing send would. Nothing is sent. `label` names the note in `requestOrder`. An attachment is named `<label>.s<N>` for the Nth screenshot and `<label>.d` for diagnostics. A note with no label is named `n<N>` in order of submission, starting at 1. |
+| `submit` | `note`, optional `label`, `screenshots` (count), `screenshotBytes`, `diagnostics` (bool), `doubleTap` (bool), `expectSkipped` | Save a report as the person pressing send would. Nothing is sent. `label` names the note in `requestOrder`. An attachment is named `<label>.s<N>` for the Nth screenshot and `<label>.d` for diagnostics. A note with no label is named `n<N>` in order of submission, starting at 1. `screenshotBytes` sets the decoded size of each screenshot. `doubleTap` submits the same sheet twice at once and expects one report. `expectSkipped` lists the reasons (`tooLarge`, `notSaved`) of the attachments that must have been left out. |
 | `advance` | `seconds` | Move the fake clock forward. |
 | `network` | `online` | Switch the connection on or off. While off, the fake transport fails every send with an offline error before anything is put on the network. The client records it as an offline attempt, not a real one, and sets no backoff. |
 | `server` | `script` | Replace the fake server's script. Each request consumes the next item. When the script is empty the server accepts. |
-| `drain` | `trigger`, optional `repeat`, `expect` | Run one pass of the outbox. `repeat` runs it that many times. The result of the last pass is checked against `expect`. |
-| `restart` | none | Throw away the client and build a new one on the same store and clock. |
+| `drain` | `trigger`, optional `repeat`, `submitDuring`, `expect` | Run one pass of the outbox. `repeat` runs it that many times. `submitDuring` saves a note (`note`, optional `label`) while the first request of the pass is in flight, to check that it goes out in the same run. The result of the last pass is checked against `expect`. |
+| `restart` | optional `endpoint` | Throw away the client and build a new one on the same store and clock. `endpoint` replaces the endpoint, so a scenario can start with none or with an insecure one. |
+| `crashChoice` | `choice` | Set the answer to the ask-once crash question: `unset`, `always` or `never`. |
+| `crash` | optional `label` | Report an error that stopped the app, through `sendCrashAutomatically`. It saves an automatic report only when the choice is `always`. |
+| `withdraw` | `label`, `withdrawn` | Withdraw the note with that label, and check that `withdraw` returned `withdrawn`. |
+| `status` | `label`, `status`, optional `issueUrl`, `shippedIn` | Set what the fake server says about the report of that note: `queued`, `held`, `live`, `shipped`, `closed`, or any other word, which a client reads as unknown. |
+| `batchEndpoint` | `available` | Say whether the fake server offers the batch status route. When it does not, it answers 404. |
+| `refresh` | optional `expect` (`changed`) | Run `refreshReceipts`. `changed` is the number of receipts that changed state. |
 | `expect` | see below | Check the state of the whole world. |
 
 ### Server script items
@@ -63,7 +69,7 @@ All fields are optional.
 
 | field | meaning |
 | --- | --- |
-| `stop` | Why the pass ended: `finished` (nothing eligible is left), `offline` (a send found the device offline, so the pass stops at once), `noSignal` (two failures in a row), `budget` (the pass ran out of time) or `alreadyRunning`. |
+| `stop` | Why the pass ended: `finished` (nothing eligible is left), `offline` (a send found the device offline, so the pass stops at once), `noSignal` (two failures in a row), `budget` (the pass ran out of time), `alreadyRunning` or `notConfigured` (the endpoint is not usable, so nothing was sent). |
 | `accepted` | Entries the server accepted in the pass. |
 | `refused` | Entries the server finally refused in the pass. |
 | `retryLater` | Entries that failed and stay saved. |
@@ -79,9 +85,12 @@ All fields are optional.
 | `serverReports` | Distinct reports stored by the server. |
 | `serverAttachments` | Distinct attachments stored by the server. |
 | `requests` | Requests the client put on the fake network, including ones scripted to fail or to lose their reply. None are counted while the network is off. |
+| `statusRequests` | Per-report status requests the client put on the fake network. |
+| `batchRequests` | Batch status requests the client put on the fake network. |
 | `requestOrder` | Labels of every request in the order they arrived. |
 | `outboxAttempts` | Per entry of the given `kind`: its `attempts` and `offlineAttempts`. |
-| `receipts` | The receipt state of each submitted note, in the order submitted: `waiting`, `checking`, `live`, `shipped` or `refused`. |
+| `receipts` | The receipt state of each submitted note, in the order submitted: `waiting`, `checking`, `live`, `shipped`, `closed`, `refused` or `missing` (no receipt, as after a withdrawal). |
+| `refusedNotes` | For each refused note, in the order submitted, the `note` text the receipt kept and the `reason` the server gave. |
 
 ## Adding a scenario
 

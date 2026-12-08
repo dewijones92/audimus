@@ -1,0 +1,20 @@
+{
+  "name": "a note written during a send goes out in the same run",
+  "description": "A person who writes a second note while the first is still being sent should not have to wait for the next launch. The request to send is remembered and the pass runs once more as soon as the first ends.",
+  "steps": [
+    { "op": "submit", "label": "First", "note": "The first note" },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "submitDuring": { "label": "Second", "note": "Written while the first was being sent" },
+      "expect": { "stop": "finished", "accepted": 2, "remaining": 0 }
+    },
+    {
+      "op": "expect",
+      "outbox": 0,
+      "serverReports": 2,
+      "requestOrder": ["First", "Second"],
+      "receipts": ["checking", "checking"]
+    }
+  ]
+}

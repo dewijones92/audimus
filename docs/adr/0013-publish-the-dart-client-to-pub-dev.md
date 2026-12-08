@@ -16,7 +16,12 @@ readme, example, changelog, licence and documentation. The client lives in
   `clients/dart/pubspec.yaml`.
 - Versions are 0.x semantic versions. The first, 0.1.0, was published to pub.dev
   on 8 December 2026. While the major version is 0, any release may change the
-  public API.
+  public API. 0.2.0 is such a release: it changes the public API and the storage
+  layout, and its changelog lists every breaking change with how to migrate.
+- Every report carries `clientVersion`, the package name and version
+  (`audimus-dart/0.2.0`). It is generated into `lib/src/generated/version.g.dart`
+  from `version` in `pubspec.yaml`, so the two cannot differ, and a test checks
+  it.
 - How a package version relates to the contract version is not yet decided. Today
   the contract has its own versions (the schema is `report.v1` and the protocol
   is `protocol.v1.json`, version 1), and nothing in this repository ties them to

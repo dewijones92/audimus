@@ -71,13 +71,36 @@ final class ScenarioWorld {
   late AudimusClient client;
   final Map<String, String> labels = <String, String>{};
   final List<String> submitted = <String>[];
+  String _endpoint = 'https://feedback.example.net';
   int _unlabelled = 0;
 
-  AudimusClient _build() =>
-      testClient(store: store, server: server, clock: clock, random: _random);
+  AudimusClient _build() => testClient(
+    store: store,
+    server: server,
+    clock: clock,
+    config: testConfig(endpoint: _endpoint),
+    random: _random,
+  );
 
-  void restart() {
+  void restart({String? endpoint}) {
+    if (endpoint != null) {
+      _endpoint = endpoint;
+    }
     client = _build();
+  }
+
+  void record(String key, String? label) {
+    _unlabelled++;
+    labels[key] = label ?? 'n$_unlabelled';
+  }
+
+  String keyFor(String label) {
+    for (final entry in labels.entries) {
+      if (entry.value == label) {
+        return entry.key;
+      }
+    }
+    fail('no report is labelled $label');
   }
 
   String labelFor(String key) {
@@ -95,7 +118,7 @@ final class ScenarioWorld {
 
   List<Map<String, Object?>> outboxEntries() => [
     for (final entry in store.snapshot.entries)
-      if (entry.key.startsWith(Protocol.storageOutboxPrefix))
+      if (entry.key.startsWith(Protocol.storageEntryPrefix))
         jsonDecode(entry.value) as Map<String, Object?>,
   ];
 }
@@ -113,7 +136,7 @@ Future<void> runScenario(Map<String, Object?> scenario) async {
     _requireKnownKeys(where, step, allowed);
     switch (step['op']) {
       case 'submit':
-        await _submit(world, step);
+        await _submit(world, step, where);
       case 'advance':
         world.clock.advance(Duration(seconds: step['seconds']! as int));
       case 'network':
@@ -126,7 +149,29 @@ Future<void> runScenario(Map<String, Object?> scenario) async {
       case 'drain':
         await _drain(world, step, where);
       case 'restart':
-        world.restart();
+        world.restart(endpoint: step['endpoint'] as String?);
+      case 'crashChoice':
+        await world.client.setCrashChoice(
+          CrashChoice.values.byName(step['choice']! as String),
+        );
+      case 'crash':
+        final key = await world.client.sendCrashAutomatically(
+          const CrashInfo(errorType: 'StateError'),
+        );
+        expect(key, isNotNull, reason: '$where: the crash report was saved');
+        world.record(key!, step['label'] as String?);
+      case 'withdraw':
+        expect(
+          await world.client.withdraw(world.keyFor(step['label']! as String)),
+          step['withdrawn'],
+          reason: '$where: withdrawn',
+        );
+      case 'status':
+        _setStatus(world, step);
+      case 'batchEndpoint':
+        world.server.batchAvailable = step['available']! as bool;
+      case 'refresh':
+        await _refresh(world, step, where);
       case 'expect':
         await _expect(world, step, where);
       default:
@@ -149,16 +194,36 @@ void _requireKnownScript(String where, List<Map<String, Object?>> script) {
   }
 }
 
-Future<void> _submit(ScenarioWorld world, Map<String, Object?> step) async {
-  final screenshots = (step['screenshots'] as int?) ?? 0;
-  final withDiagnostics = step['diagnostics'] == true;
+void _setStatus(ScenarioWorld world, Map<String, Object?> step) {
+  final key = world.keyFor(step['label']! as String);
+  world.server.statusReplies['r-$key'] = TransportResponse(
+    status: 200,
+    body: jsonEncode(<String, Object?>{
+      'status': step['status'],
+      if (step['issueUrl'] != null) 'issueUrl': step['issueUrl'],
+      if (step['shippedIn'] != null) 'shippedIn': step['shippedIn'],
+    }),
+  );
+}
+
+Future<SubmitResult> _submitNote(
+  ScenarioWorld world, {
+  required String note,
+  int screenshots = 0,
+  int screenshotBytes = 3,
+  bool withDiagnostics = false,
+  bool doubleTap = false,
+}) async {
   final state = (await world.client.openSheet())
-      .withNote(step['note']! as String)
+      .withNote(note)
       .withScreenshot(screenshots > 0)
       .withDiagnostics(withDiagnostics);
-  final result = await world.client.submit(
+  Future<SubmitResult> send() => world.client.submit(
     state,
-    screenshots: [for (var i = 1; i <= screenshots; i++) testScreenshot(i)],
+    screenshots: [
+      for (var i = 1; i <= screenshots; i++)
+        testScreenshot(i, bytes: screenshotBytes),
+    ],
     diagnostics:
         withDiagnostics
             ? <String, Object?>{
@@ -166,10 +231,37 @@ Future<void> _submit(ScenarioWorld world, Map<String, Object?> step) async {
             }
             : null,
   );
-  world._unlabelled++;
-  world.labels[result.key] =
-      (step['label'] as String?) ?? 'n${world._unlabelled}';
+  if (!doubleTap) {
+    return send();
+  }
+  final results = await Future.wait([send(), send()]);
+  expect(results[1].key, results[0].key, reason: 'a double tap is one report');
+  return results.first;
+}
+
+Future<void> _submit(
+  ScenarioWorld world,
+  Map<String, Object?> step,
+  String where,
+) async {
+  final result = await _submitNote(
+    world,
+    note: step['note']! as String,
+    screenshots: (step['screenshots'] as int?) ?? 0,
+    screenshotBytes: (step['screenshotBytes'] as int?) ?? 3,
+    withDiagnostics: step['diagnostics'] == true,
+    doubleTap: step['doubleTap'] == true,
+  );
+  world.record(result.key, step['label'] as String?);
   world.submitted.add(result.key);
+  final wantedSkipped = step['expectSkipped'] as List<Object?>?;
+  if (wantedSkipped != null) {
+    expect(
+      [for (final skipped in result.skipped) skipped.reason.name],
+      wantedSkipped,
+      reason: '$where: expectSkipped',
+    );
+  }
 }
 
 Future<void> _drain(
@@ -179,6 +271,20 @@ Future<void> _drain(
 ) async {
   final trigger = DrainTrigger.values.byName(step['trigger']! as String);
   final repeat = (step['repeat'] as int?) ?? 1;
+  final during = step['submitDuring'] as Map<String, Object?>?;
+  if (during != null) {
+    _requireKnownKeys(
+      '$where submitDuring',
+      during,
+      _definitionKeys('SubmitDuring'),
+    );
+    world.server.duringRequest = (request) async {
+      final result = await _submitNote(world, note: during['note']! as String);
+      world.record(result.key, during['label'] as String?);
+      world.submitted.add(result.key);
+      await world.client.drain(DrainTrigger.afterSend);
+    };
+  }
   late DrainResult result;
   for (var round = 0; round < repeat; round++) {
     result = await world.client.drain(trigger);
@@ -204,6 +310,20 @@ Future<void> _drain(
   }
   if (wanted['remaining'] != null) {
     expect(result.remaining, wanted['remaining'], reason: '$where: remaining');
+  }
+}
+
+Future<void> _refresh(
+  ScenarioWorld world,
+  Map<String, Object?> step,
+  String where,
+) async {
+  final wanted =
+      (step['expect'] as Map<String, Object?>?) ?? <String, Object?>{};
+  _requireKnownKeys('$where expect', wanted, _definitionKeys('RefreshExpect'));
+  final changed = await world.client.refreshReceipts();
+  if (wanted['changed'] != null) {
+    expect(changed, wanted['changed'], reason: '$where: changed');
   }
 }
 
@@ -237,11 +357,25 @@ Future<void> _expect(
       reason: '$where: requests',
     );
   }
+  if (step['statusRequests'] != null) {
+    expect(
+      world.server.statusRequests,
+      step['statusRequests'],
+      reason: '$where: statusRequests',
+    );
+  }
+  if (step['batchRequests'] != null) {
+    expect(
+      world.server.batchRequests,
+      step['batchRequests'],
+      reason: '$where: batchRequests',
+    );
+  }
   if (step['requestOrder'] != null) {
     expect(
       [
         for (final request in world.server.requests)
-          world.labelFor(request.key ?? ''),
+          if (request.key != null) world.labelFor(request.key!),
       ],
       step['requestOrder'],
       reason: '$where: requestOrder',
@@ -277,14 +411,42 @@ Future<void> _expect(
       );
     }
   }
-  if (step['receipts'] != null) {
+  if (step['receipts'] != null || step['refusedNotes'] != null) {
     final byKey = {
       for (final receipt in await world.client.receipts()) receipt.key: receipt,
     };
-    expect(
-      [for (final key in world.submitted) byKey[key]?.state.name ?? 'missing'],
-      step['receipts'],
-      reason: '$where: receipts',
-    );
+    if (step['receipts'] != null) {
+      expect(
+        [
+          for (final key in world.submitted)
+            byKey[key]?.state.name ?? 'missing',
+        ],
+        step['receipts'],
+        reason: '$where: receipts',
+      );
+    }
+    if (step['refusedNotes'] != null) {
+      for (final wanted
+          in (step['refusedNotes']! as List<Object?>)
+              .cast<Map<String, Object?>>()) {
+        _requireKnownKeys(
+          '$where refusedNotes',
+          wanted,
+          _definitionKeys('RefusedNote'),
+        );
+      }
+      expect(
+        [
+          for (final key in world.submitted)
+            if (byKey[key]?.state == ReceiptState.refused)
+              <String, Object?>{
+                'note': byKey[key]!.note,
+                'reason': byKey[key]!.refusal,
+              },
+        ],
+        step['refusedNotes'],
+        reason: '$where: refusedNotes',
+      );
+    }
   }
 }

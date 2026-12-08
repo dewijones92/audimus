@@ -19,11 +19,24 @@ Future<String> loadInstallId(AudimusStore store) async {
   return created;
 }
 
+const String _reportId = 'report-1';
+const String _liveStatus =
+    '"status":"live",'
+    '"issueUrl":"https://github.com/example-org/example-app/issues/1",'
+    '"issueNumber":1';
+
 Future<TransportResponse> fakeSend(TransportRequest request) async {
-  if (request.method == 'POST') {
-    return const TransportResponse(status: 201, body: '{"id":"report-1"}');
+  final path = request.url.path;
+  if (path == Protocol.pathsReports || path == Protocol.pathsAttachments) {
+    return const TransportResponse(status: 201, body: '{"id":"$_reportId"}');
   }
-  return const TransportResponse(status: 200, body: '{"status":"live"}');
+  if (path == Protocol.pathsStatusBatch) {
+    return const TransportResponse(
+      status: 200,
+      body: '{"statuses":[{"id":"$_reportId",$_liveStatus}]}',
+    );
+  }
+  return const TransportResponse(status: 200, body: '{$_liveStatus}');
 }
 
 Future<void> main() async {
@@ -61,11 +74,16 @@ Future<void> main() async {
 
   if (sheet.canSend) {
     try {
-      await client.submit(sheet);
+      final saved = await client.submit(sheet);
+      final drained = await client.drain(DrainTrigger.afterSend);
+      final after = await client.afterSubmit(saved, drained);
+      stdout.writeln(after.message);
+      if (after.receiptLine case final line?) {
+        stdout.writeln(line);
+      }
     } on SaveFailedException catch (error) {
       stdout.writeln(error.message);
     }
-    await client.drain(DrainTrigger.afterSend);
   }
 
   await client.refreshReceipts();

@@ -1,0 +1,46 @@
+{
+  "name": "stuck notes do not starve older ones",
+  "description": "Two newer notes that a proxy keeps refusing with an HTML page must not stop an older note from ever being tried. Within notes, those not waiting out a backoff go first, so each pass makes progress.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "An older note" },
+    { "op": "advance", "seconds": 10 },
+    { "op": "submit", "label": "B", "note": "A newer note" },
+    { "op": "advance", "seconds": 10 },
+    { "op": "submit", "label": "C", "note": "The newest note" },
+    {
+      "op": "server",
+      "script": [
+        {
+          "respond": { "status": 413, "headers": { "Content-Type": "text/html" }, "body": "<html>Too Large</html>" },
+          "times": 2
+        }
+      ]
+    },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "stop": "noSignal", "accepted": 0, "retryLater": 2, "remaining": 3 }
+    },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 202, "headers": { "Content-Type": "application/json" }, "body": "{\"id\":\"r-older\"}" } },
+        {
+          "respond": { "status": 413, "headers": { "Content-Type": "text/html" }, "body": "<html>Too Large</html>" },
+          "times": 2
+        }
+      ]
+    },
+    {
+      "op": "drain",
+      "trigger": "tap",
+      "expect": { "stop": "noSignal", "accepted": 1, "retryLater": 2, "remaining": 2 }
+    },
+    {
+      "op": "expect",
+      "outbox": 2,
+      "requestOrder": ["C", "B", "A", "C", "B"],
+      "receipts": ["checking", "waiting", "waiting"]
+    }
+  ]
+}

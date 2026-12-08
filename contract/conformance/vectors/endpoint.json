@@ -1,0 +1,21 @@
+{
+  "cases": [
+    { "name": "an https address is ready", "input": "https://feedback.example.net", "status": "ready" },
+    { "name": "an https address with a port and a path is ready", "input": "https://feedback.example.net:8443/api", "status": "ready" },
+    { "name": "the scheme is read in any letter case", "input": "HTTPS://Feedback.Example.net", "status": "ready" },
+    { "name": "surrounding whitespace is ignored", "input": "  https://feedback.example.net \n", "status": "ready" },
+    { "name": "plain http to localhost is ready for development", "input": "http://localhost:8787", "status": "ready" },
+    { "name": "plain http to 127.0.0.1 is ready for development", "input": "http://127.0.0.1:8787", "status": "ready" },
+    { "name": "plain http to a development host is read in any letter case", "input": "http://LocalHost", "status": "ready" },
+    { "name": "plain http to any other host is insecure", "input": "http://feedback.example.net", "status": "insecure" },
+    { "name": "plain http to an emulator address is insecure", "input": "http://10.0.2.2:8787", "status": "insecure" },
+    { "name": "an empty address is not configured", "input": "", "status": "notConfigured" },
+    { "name": "an absent address is not configured", "input": null, "status": "notConfigured" },
+    { "name": "whitespace alone is not configured", "input": " \t ", "status": "notConfigured" },
+    { "name": "an address with no scheme is invalid", "input": "feedback.example.net", "status": "invalid" },
+    { "name": "another scheme is invalid", "input": "ftp://feedback.example.net", "status": "invalid" },
+    { "name": "an https address with no host is invalid", "input": "https://", "status": "invalid" },
+    { "name": "an address with a space in it is invalid", "input": "https://feedback.example.net/a b", "status": "invalid" },
+    { "name": "an address whose host is only a port is invalid", "input": "https://:8443", "status": "invalid" }
+  ]
+}

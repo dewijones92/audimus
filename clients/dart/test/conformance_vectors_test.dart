@@ -66,6 +66,48 @@ void main() {
     }
   });
 
+  group('numbers', () {
+    final numbers = _file('numbers.json');
+
+    for (final vector in _cases(numbers['cases'])) {
+      test(vector['name']! as String, () {
+        expect(canonicalJson(vector['input']), vector['canonical']);
+      });
+    }
+
+    final rejected = <String, Object>{
+      'nan': double.nan,
+      'infinity': double.infinity,
+      'negativeInfinity': double.negativeInfinity,
+      'integerTooLarge': Protocol.canonicalJsonMaxSafeInteger + 1,
+      'integerTooSmall': -Protocol.canonicalJsonMaxSafeInteger - 1,
+    };
+
+    test('the rejected list names every value the client checks', () {
+      expect(
+        (numbers['rejected']! as List<Object?>).toSet(),
+        rejected.keys.toSet(),
+      );
+    });
+
+    for (final entry in rejected.entries) {
+      test('rejected: ${entry.key}', () {
+        expect(() => canonicalJson(entry.value), throwsArgumentError);
+      });
+    }
+  });
+
+  group('endpoint', () {
+    for (final vector in _cases(_file('endpoint.json')['cases'])) {
+      test(vector['name']! as String, () {
+        expect(
+          endpointStatusOf(vector['input'] as String?).name,
+          vector['status'],
+        );
+      });
+    }
+  });
+
   group('title', () {
     for (final vector in _cases(_file('title.json')['cases'])) {
       test(vector['name']! as String, () {
@@ -190,6 +232,7 @@ void main() {
         );
         final state = SheetState.open(
           config,
+          reportKey: 'ak_0123456789abcdefghjkmnpqrs',
           crash: CrashInfo(errorType: errorType),
         );
         expect(state.note, vector['crashPrefill']);

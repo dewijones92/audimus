@@ -49,7 +49,7 @@ class ReportKind(str, Enum):
 
     #: A note the person wrote.
     FEEDBACK = "feedback"
-    #: A report about an error that stopped the app.
+    #: A report about an error that stopped the app. It is never posted as a public issue.
     CRASH = "crash"
     #: A report that carries diagnostics.
     DIAGNOSTICS = "diagnostics"
@@ -111,7 +111,9 @@ class ReceiptStatus(str, Enum):
     LIVE = "live"
     #: The change it led to has been released, and the reply names the version.
     SHIPPED = "shipped"
-    #: The server does not say, and what an unrecognised value is read as. A client shows it as still being checked.
+    #: The report was looked at and closed without a change. A client shows it as closed and stops asking about it.
+    CLOSED = "closed"
+    #: The server does not say, and what an unrecognised value is read as. A client keeps whatever it last showed for the report.
     UNKNOWN = "unknown"
 
     @classmethod
@@ -131,21 +133,22 @@ class Report:
         app: The app id. Which repository it maps to is server configuration, never part of the contract.
         app_version: The version of the app that sent the report.
         platform: The kind of platform the app was running on.
-        kind: What sort of report this is.
+        kind: What sort of report this is. A server never posts a report of kind crash as a public issue.
         reported_at: UTC, whole seconds.
         consent: What the person agreed to share with this report.
         schema_version: The contract version the sender speaks.
         build: The app's build number, when it has one.
         os_version: A short description of the operating system or browser version.
         install_id: A random id made on the device. Never derived from the person.
-        automatic: True when the person did not write this report, so it is an error report sent after they agreed.
+        client_version: The client kit that sent the report, as its name and version, such as audimus-dart/0.2.0. It tells a server which kit a report came from and is never shown publicly.
+        automatic: True when the person did not write this report, so it is an error report sent after they agreed. A server never posts an automatic report as a public issue.
         entry_point: Where in the app the person opened the feedback sheet from.
-        note: The person's own words. Posted publicly unless keepPrivate is honoured.
+        note: The person's own words. They are posted publicly, unless the report is automatic, is of kind crash or asks to be kept private.
         email: An optional address for a reply. Never goes into a public issue.
         item: The thing in the app the note is about, when the sheet was opened from one. Only its title, or its id when it has no title, appears in the public issue.
         exception: The error type of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused.
         stack_trace: The stack trace of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused.
-        keep_private: A request to keep this one off GitHub. Only honoured for a device the server itself trusts, never because the client says so.
+        keep_private: A request to keep this report off GitHub. A server never posts a report as a public issue when this is true. When it does not trust the device it holds the report instead of ignoring the request, so a request is never turned into a public post. A client sets it true for every automatic report.
         trusted_device: What the app believed about the device when the note was written. Informational: the server decides for itself.
         screenshots: Inline screenshots, for senders that make one request. Clients in this kit send each as its own attachment.
         diagnostics: Opaque and per app. Only present when the person ticked the box.
@@ -163,6 +166,7 @@ class Report:
     build: Optional[str] = None
     os_version: Optional[str] = None
     install_id: Optional[str] = None
+    client_version: Optional[str] = None
     automatic: bool = False
     entry_point: Optional[EntryPoint] = None
     note: Optional[str] = None
@@ -176,7 +180,7 @@ class Report:
     diagnostics: Optional[dict[str, Any]] = None
     extra: dict[str, Any] = field(default_factory=dict)
 
-    KNOWN_FIELDS = frozenset({"idempotencyKey", "app", "appVersion", "platform", "kind", "reportedAt", "consent", "schemaVersion", "build", "osVersion", "installId", "automatic", "entryPoint", "note", "email", "item", "exception", "stackTrace", "keepPrivate", "trustedDevice", "screenshots", "diagnostics"})
+    KNOWN_FIELDS = frozenset({"idempotencyKey", "app", "appVersion", "platform", "kind", "reportedAt", "consent", "schemaVersion", "build", "osVersion", "installId", "clientVersion", "automatic", "entryPoint", "note", "email", "item", "exception", "stackTrace", "keepPrivate", "trustedDevice", "screenshots", "diagnostics"})
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Report":
@@ -192,6 +196,7 @@ class Report:
             build=(_check(data["build"], str, "build") if data.get("build") is not None else None),
             os_version=(_check(data["osVersion"], str, "osVersion") if data.get("osVersion") is not None else None),
             install_id=(_check(data["installId"], str, "installId") if data.get("installId") is not None else None),
+            client_version=(_check(data["clientVersion"], str, "clientVersion") if data.get("clientVersion") is not None else None),
             automatic=(_check(data["automatic"], bool, "automatic") if data.get("automatic") is not None else False),
             entry_point=(EntryPoint.from_wire(_check(data["entryPoint"], str, "entryPoint")) if data.get("entryPoint") is not None else None),
             note=(_check(data["note"], str, "note") if data.get("note") is not None else None),
@@ -222,6 +227,8 @@ class Report:
             result["osVersion"] = self.os_version
         if self.install_id is not None:
             result["installId"] = self.install_id
+        if self.client_version is not None:
+            result["clientVersion"] = self.client_version
         result["automatic"] = self.automatic
         if self.entry_point is not None:
             result["entryPoint"] = self.entry_point.value
@@ -320,7 +327,7 @@ class ScreenshotPart:
     Attributes:
         name: A file name for the screenshot.
         mime_type: The media type of the image, such as image/jpeg.
-        base64: The image bytes, base64 encoded.
+        base64: The image bytes, base64 encoded. The decoded image may be at most the screenshot byte limit in the protocol constants.
         width: The width of the image in pixels.
         height: The height of the image in pixels.
         extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
@@ -516,6 +523,133 @@ class StatusReply:
         return result
 
 
+@dataclass(frozen=True)
+class StatusBatchQuery:
+    """One report a client asks about in a batch.
+
+    Attributes:
+        id: The id the server gave when it accepted the report.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
+    id: str
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    KNOWN_FIELDS = frozenset({"id"})
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "StatusBatchQuery":
+        return cls(
+            id=_check(_require(data, "id"), str, "id"),
+            extra=_unknown(data, cls.KNOWN_FIELDS),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        result: dict[str, Any] = dict(self.extra)
+        result["id"] = self.id
+        return result
+
+
+@dataclass(frozen=True)
+class StatusBatchRequest:
+    """A client's question about several reports at once.
+
+    Attributes:
+        reports: The reports to ask about, at most the number this field allows.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
+    reports: list[StatusBatchQuery]
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    KNOWN_FIELDS = frozenset({"reports"})
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "StatusBatchRequest":
+        return cls(
+            reports=[StatusBatchQuery.from_dict(_check(item, dict, "reports")) for item in _check(_require(data, "reports"), list, "reports")],
+            extra=_unknown(data, cls.KNOWN_FIELDS),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        result: dict[str, Any] = dict(self.extra)
+        result["reports"] = [item.to_dict() for item in self.reports]
+        return result
+
+
+@dataclass(frozen=True)
+class StatusBatchEntry:
+    """How one report is getting on, inside a batch reply.
+
+    Attributes:
+        id: The id of the report this entry is about.
+        status: How the report is getting on.
+        issue_url: The address of the public issue, once there is one.
+        issue_number: The number of the public issue on GitHub.
+        shipped_in: A version number, with or without a leading v.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
+    id: str
+    status: ReceiptStatus
+    issue_url: Optional[str] = None
+    issue_number: Optional[int] = None
+    shipped_in: Optional[str] = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    KNOWN_FIELDS = frozenset({"id", "status", "issueUrl", "issueNumber", "shippedIn"})
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "StatusBatchEntry":
+        return cls(
+            id=_check(_require(data, "id"), str, "id"),
+            status=ReceiptStatus.from_wire(_check(_require(data, "status"), str, "status")),
+            issue_url=(_check(data["issueUrl"], str, "issueUrl") if data.get("issueUrl") is not None else None),
+            issue_number=(_check(data["issueNumber"], int, "issueNumber") if data.get("issueNumber") is not None else None),
+            shipped_in=(_check(data["shippedIn"], str, "shippedIn") if data.get("shippedIn") is not None else None),
+            extra=_unknown(data, cls.KNOWN_FIELDS),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        result: dict[str, Any] = dict(self.extra)
+        result["id"] = self.id
+        result["status"] = self.status.value
+        if self.issue_url is not None:
+            result["issueUrl"] = self.issue_url
+        if self.issue_number is not None:
+            result["issueNumber"] = self.issue_number
+        if self.shipped_in is not None:
+            result["shippedIn"] = self.shipped_in
+        return result
+
+
+@dataclass(frozen=True)
+class StatusBatchReply:
+    """The server's answer to a batch question. A report the server does not know yet is left out, and the client asks again later.
+
+    Attributes:
+        statuses: One entry for each report the server knows.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
+    statuses: list[StatusBatchEntry]
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    KNOWN_FIELDS = frozenset({"statuses"})
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "StatusBatchReply":
+        return cls(
+            statuses=[StatusBatchEntry.from_dict(_check(item, dict, "statuses")) for item in _check(_require(data, "statuses"), list, "statuses")],
+            extra=_unknown(data, cls.KNOWN_FIELDS),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        result: dict[str, Any] = dict(self.extra)
+        result["statuses"] = [item.to_dict() for item in self.statuses]
+        return result
+
+
 #: The pattern `idempotencyKey` must match in a `Report`.
 REPORT_IDEMPOTENCY_KEY_PATTERN = "^[A-Za-z0-9._-]{1,128}$"
 #: The pattern `app` must match in a `Report`.
@@ -530,6 +664,8 @@ REPORT_BUILD_MAX_LENGTH = 64
 REPORT_OS_VERSION_MAX_LENGTH = 64
 #: The most characters `installId` may have in a `Report`.
 REPORT_INSTALL_ID_MAX_LENGTH = 64
+#: The most characters `clientVersion` may have in a `Report`.
+REPORT_CLIENT_VERSION_MAX_LENGTH = 64
 #: The pattern `reportedAt` must match in a `Report`.
 REPORT_REPORTED_AT_PATTERN = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
 #: The most characters `note` may have in a `Report`.
@@ -560,3 +696,13 @@ ATTACHMENT_UPLOAD_REPORT_KEY_PATTERN = "^[A-Za-z0-9._-]{1,128}$"
 ATTACHMENT_UPLOAD_APP_PATTERN = "^[a-z0-9][a-z0-9-]{0,62}$"
 #: The fewest characters `id` may have in a `AcceptedReply`.
 ACCEPTED_REPLY_ID_MIN_LENGTH = 1
+#: The fewest characters `id` may have in a `StatusBatchQuery`.
+STATUS_BATCH_QUERY_ID_MIN_LENGTH = 1
+#: The most items `reports` may hold in a `StatusBatchRequest`.
+STATUS_BATCH_REQUEST_REPORTS_MAX_ITEMS = 50
+#: The fewest characters `id` may have in a `StatusBatchEntry`.
+STATUS_BATCH_ENTRY_ID_MIN_LENGTH = 1
+
+
+#: The fields of a report that can reach the public issue, taken from the x-public marking in the report schema.
+REPORT_PUBLIC_FIELDS = ("app", "appVersion", "platform", "note", "item",)

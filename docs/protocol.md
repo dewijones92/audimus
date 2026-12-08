@@ -14,7 +14,7 @@ Paths are relative to the endpoint an app is configured with.
 
 `POST /v1/reports`
 
-Stores one report. The body is a report in canonical JSON, optionally gzip compressed. The idempotency key header carries the report's own key.
+Stores one report. The body is a report in canonical JSON, optionally gzip compressed. The idempotency key header carries the report's own key. A server posts a report as a public issue only when it is not automatic, is not of kind crash and is not marked keepPrivate. Any other report it keeps and never posts.
 
 Request body: [Report](#report).
 
@@ -61,6 +61,24 @@ There is no request body.
 | `2xx` | The server knows the report | [StatusReply](#statusreply) |
 | `404` | The server does not know the report yet | none |
 
+### Ask how several reports are getting on
+
+`POST /v1/status`
+
+Tells a client how each of several stored reports is getting on, so a person with a long list of notes costs one request and not one for each. A client uses it when the server offers it, and asks about each report on its own when the server answers 404.
+
+Request body: [StatusBatchRequest](#statusbatchrequest).
+
+Request headers:
+
+- `Content-Type`: The header that names the media type of a body.
+- `Content-Encoding`: The header that says a request body is compressed. It is optional.
+
+| Status | When | Body |
+| --- | --- | --- |
+| `2xx` | The server offers this path | [StatusBatchReply](#statusbatchreply) |
+| `404` | The server does not offer this path | none |
+
 ## How a client reads a reply
 
 | Reply | Outcome | What the client does |
@@ -85,21 +103,22 @@ The shared core of everything a client sends. Within v1 the schema only grows. A
 | `app` | string | yes | yes | matches `^[a-z0-9][a-z0-9-]{0,62}$` | The app id. Which repository it maps to is server configuration, never part of the contract. |
 | `appVersion` | string | yes | yes | at most 64 characters; at least 1 character | The version of the app that sent the report. |
 | `platform` | [ReportPlatform](#reportplatform) | yes | yes | - | The kind of platform the app was running on. |
-| `kind` | [ReportKind](#reportkind) | yes | no | - | What sort of report this is. |
+| `kind` | [ReportKind](#reportkind) | yes | no | - | What sort of report this is. A server never posts a report of kind crash as a public issue. |
 | `reportedAt` | string | yes | no | matches `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$` | UTC, whole seconds. |
 | `consent` | [ReportConsent](#reportconsent) | yes | no | - | What the person agreed to share with this report. |
 | `schemaVersion` | integer | no | no | default `1` | The contract version the sender speaks. |
 | `build` | string | no | no | at most 64 characters | The app's build number, when it has one. |
 | `osVersion` | string | no | no | at most 64 characters | A short description of the operating system or browser version. |
 | `installId` | string | no | no | at most 64 characters | A random id made on the device. Never derived from the person. |
-| `automatic` | boolean | no | no | default `false` | True when the person did not write this report, so it is an error report sent after they agreed. |
+| `clientVersion` | string | no | no | at most 64 characters | The client kit that sent the report, as its name and version, such as audimus-dart/0.2.0. It tells a server which kit a report came from and is never shown publicly. |
+| `automatic` | boolean | no | no | default `false` | True when the person did not write this report, so it is an error report sent after they agreed. A server never posts an automatic report as a public issue. |
 | `entryPoint` | [EntryPoint](#entrypoint) | no | no | - | Where in the app the person opened the feedback sheet from. |
-| `note` | string | no | yes | at most 4000 characters | The person's own words. Posted publicly unless keepPrivate is honoured. |
+| `note` | string | no | yes | at most 4000 characters | The person's own words. They are posted publicly, unless the report is automatic, is of kind crash or asks to be kept private. |
 | `email` | string | no | no | at most 254 characters | An optional address for a reply. Never goes into a public issue. |
 | `item` | [ReportItem](#reportitem) | no | yes | - | The thing in the app the note is about, when the sheet was opened from one. Only its title, or its id when it has no title, appears in the public issue. |
 | `exception` | string | no | no | at most 200 characters | The error type of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused. |
 | `stackTrace` | string | no | no | at most 100000 characters | The stack trace of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused. |
-| `keepPrivate` | boolean | no | no | default `false` | A request to keep this one off GitHub. Only honoured for a device the server itself trusts, never because the client says so. |
+| `keepPrivate` | boolean | no | no | default `false` | A request to keep this report off GitHub. A server never posts a report as a public issue when this is true. When it does not trust the device it holds the report instead of ignoring the request, so a request is never turned into a public post. A client sets it true for every automatic report. |
 | `trustedDevice` | boolean | no | no | default `false` | What the app believed about the device when the note was written. Informational: the server decides for itself. |
 | `screenshots` | list of [ScreenshotPart](#screenshotpart) | no | no | at most 3 items | Inline screenshots, for senders that make one request. Clients in this kit send each as its own attachment. |
 | `diagnostics` | object | no | no | - | Opaque and per app. Only present when the person ticked the box. |
@@ -131,7 +150,7 @@ One screenshot, as the app made it.
 | --- | --- | --- | --- | --- |
 | `name` | string | yes | at most 200 characters | A file name for the screenshot. |
 | `mimeType` | string | yes | at most 100 characters | The media type of the image, such as image/jpeg. |
-| `base64` | string | yes | - | The image bytes, base64 encoded. |
+| `base64` | string | yes | - | The image bytes, base64 encoded. The decoded image may be at most the screenshot byte limit in the protocol constants. |
 | `width` | integer | no | - | The width of the image in pixels. |
 | `height` | integer | no | - | The height of the image in pixels. |
 
@@ -178,6 +197,42 @@ The server's answer when a client asks how a stored report is getting on.
 | `issueNumber` | integer | no | - | The number of the public issue on GitHub. |
 | `shippedIn` | string | no | - | A version number, with or without a leading v. |
 
+### StatusBatchQuery
+
+One report a client asks about in a batch.
+
+| Field | Type | Required | Limits | Meaning |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes | at least 1 character | The id the server gave when it accepted the report. |
+
+### StatusBatchRequest
+
+A client's question about several reports at once.
+
+| Field | Type | Required | Limits | Meaning |
+| --- | --- | --- | --- | --- |
+| `reports` | list of [StatusBatchQuery](#statusbatchquery) | yes | at most 50 items | The reports to ask about, at most the number this field allows. |
+
+### StatusBatchEntry
+
+How one report is getting on, inside a batch reply.
+
+| Field | Type | Required | Limits | Meaning |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes | at least 1 character | The id of the report this entry is about. |
+| `status` | [ReceiptStatus](#receiptstatus) | yes | - | How the report is getting on. |
+| `issueUrl` | string | no | - | The address of the public issue, once there is one. |
+| `issueNumber` | integer | no | - | The number of the public issue on GitHub. |
+| `shippedIn` | string | no | - | A version number, with or without a leading v. |
+
+### StatusBatchReply
+
+The server's answer to a batch question. A report the server does not know yet is left out, and the client asks again later.
+
+| Field | Type | Required | Limits | Meaning |
+| --- | --- | --- | --- | --- |
+| `statuses` | list of [StatusBatchEntry](#statusbatchentry) | yes | - | One entry for each report the server knows. |
+
 ## Enumerations
 
 ### ReportPlatform
@@ -199,7 +254,7 @@ What sort of report it is.
 | Value | Meaning |
 | --- | --- |
 | `feedback` | A note the person wrote. |
-| `crash` | A report about an error that stopped the app. |
+| `crash` | A report about an error that stopped the app. It is never posted as a public issue. |
 | `diagnostics` | A report that carries diagnostics. |
 
 ### EntryPoint
@@ -233,7 +288,8 @@ How a stored report is getting on, as the server tells it. An unrecognised value
 | `held` | The server has the report and is holding it back for now. A client shows it as still being checked. |
 | `live` | The report is public as an issue, and the reply has its address. |
 | `shipped` | The change it led to has been released, and the reply names the version. |
-| `unknown` | The server does not say, and what an unrecognised value is read as. A client shows it as still being checked. |
+| `closed` | The report was looked at and closed without a change. A client shows it as closed and stops asking about it. |
+| `unknown` | The server does not say, and what an unrecognised value is read as. A client keeps whatever it last showed for the report. |
 
 ## Constants
 
@@ -252,7 +308,7 @@ The names of the HTTP headers the protocol uses.
 | `headers.idempotencyKey` | `Idempotency-Key` | The request header that carries the idempotency key. The server answers a repeat of a key with the id it already gave. |
 | `headers.contentType` | `Content-Type` | The header that names the media type of a body. |
 | `headers.contentEncoding` | `Content-Encoding` | The header that says a request body is compressed. It is optional. |
-| `headers.retryAfter` | `Retry-After` | The reply header that asks a client to wait before trying again. A wait longer than the backoff the client would use on its own wins. |
+| `headers.retryAfter` | `Retry-After` | The reply header that asks a client to wait before trying again. A client reads it only on a 5xx or on a 404, 408, 425 or 429, and only as a whole number of seconds. It ignores an HTTP date, caps the wait at the longest backoff, and uses it only when it is longer than the backoff the client would use on its own. |
 
 ### mediaTypes
 
@@ -279,6 +335,37 @@ The paths a server serves, relative to its endpoint.
 | `paths.reports` | `/v1/reports` | Where a client sends a report. |
 | `paths.attachments` | `/v1/attachments` | Where a client sends an attachment. |
 | `paths.reportStatus` | `/v1/reports/{id}/status` | Where a client asks how a stored report is getting on. The id is the one the server gave when it accepted the report. |
+| `paths.statusBatch` | `/v1/status` | Where a client asks how several stored reports are getting on in one request. A server that does not offer it answers 404, and the client asks about each report on its own instead. |
+
+### limits
+
+The sizes a client keeps attachments and requests within, and a server accepts.
+
+| Name | Value | Meaning |
+| --- | --- | --- |
+| `limits.screenshotMaxBytes` | `2097152` | The largest screenshot a client sends, counted as image bytes before base64. A client refuses a bigger one when the note is saved, and a server may refuse it too. |
+| `limits.diagnosticsMaxBytes` | `65536` | The largest diagnostics object a client sends, counted as the bytes of its canonical JSON. A client refuses a bigger one when the note is saved. |
+| `limits.requestMaxBytes` | `4194304` | The largest request body a server accepts, as it arrives and before any decompression. A server refuses a bigger one with a 413 and a JSON refusal. |
+| `limits.decompressedMaxBytes` | `16777216` | The largest a request body may be once decompressed. A server refuses a bigger one with a 413 and a JSON refusal. |
+
+### endpoint
+
+The rule for the address a client sends to.
+
+| Name | Value | Meaning |
+| --- | --- | --- |
+| `endpoint.devPrefix` | `http://` | The prefix a client also accepts, in place of https, but only for a development host. |
+| `endpoint.devHosts` | `localhost,127.0.0.1` | The hosts, separated by commas, that may be reached over plain http for development. |
+
+### canonicalJson
+
+How numbers are written in canonical JSON, the form every request body takes.
+
+| Name | Value | Meaning |
+| --- | --- | --- |
+| `canonicalJson.maxSafeInteger` | `9007199254740991` | The largest whole number, in either direction, that canonical JSON writes. A larger one is an error, because not every language keeps it exactly. |
+| `canonicalJson.largeExponent` | `21` | A number at or above ten to the power of this is written with an exponent, such as 1e+21, and a smaller one in full digits. |
+| `canonicalJson.smallExponent` | `-6` | A number below ten to the power of this is written with an exponent, such as 1e-7, and a larger one as a plain decimal. |
 
 ### idempotencyKey
 
@@ -309,6 +396,7 @@ How a server refuses a report for good.
 | --- | --- | --- |
 | `refusal.field` | `refused` | The field of a refusal that holds the reason. A 4xx is final only when its JSON body has this field as a string. |
 | `refusal.neverFinalStatuses` | `404, 408, 425, 429` | Statuses that are never a final refusal, even with a JSON body: not found, request timeout, too early and too many requests. |
+| `refusal.storedReasonMaxLength` | `500` | How many characters of a refusal's reason a client keeps beside the note it refused, so a long or hostile reason cannot fill the store. |
 
 ### retry
 
@@ -338,8 +426,13 @@ The keys and sizes a client uses in the store it is given.
 
 | Name | Value | Meaning |
 | --- | --- | --- |
-| `storage.outboxPrefix` | `audimus.outbox.` | The start of the store key of every item waiting to be sent. |
-| `storage.receipts` | `audimus.receipts` | The store key that holds the person's receipts. |
+| `storage.layoutKey` | `audimus.layout` | The store key that holds the version of the layout the other keys follow. |
+| `storage.layoutVersion` | `2` | The layout this version of the protocol writes. A store without the marker, or with an older one, is migrated and then marked. |
+| `storage.entryPrefix` | `audimus.entry.` | The start of the store key of the details of every item waiting to be sent. The details are small and are rewritten after each failed try. |
+| `storage.bodyPrefix` | `audimus.body.` | The start of the store key of the request body of every item waiting to be sent. A body is written once and never rewritten. |
+| `storage.receiptPrefix` | `audimus.receipt.` | The start of the store key of each of the person's receipts. Each receipt has a key of its own, so two writers never overwrite each other's. |
+| `storage.outboxPrefix` | `audimus.outbox.` | The start of the store key of every item waiting to be sent in layout 1, which kept each whole item under one key. It is read once to migrate and then deleted. |
+| `storage.receipts` | `audimus.receipts` | The store key that held every receipt as one list in layout 1. It is read once to migrate and then deleted. |
 | `storage.diagnosticsChoice` | `audimus.prefs.diagnostics` | The store key that remembers whether the diagnostics box was ticked last time. |
 | `storage.crashChoice` | `audimus.prefs.crashChoice` | The store key that holds the choice about sending crash reports automatically. |
 | `storage.receiptsKeep` | `200` | How many receipts a client keeps, newest first. |

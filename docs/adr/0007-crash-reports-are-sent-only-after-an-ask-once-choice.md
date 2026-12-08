@@ -15,7 +15,16 @@ acceptable.
   be changed in the app's settings.
 - `sendCrashAutomatically` does nothing unless the choice is always.
 - An automatic report is marked `automatic: true` with the `crash` entry point,
-  carries no note, and has consent for diagnostics and screenshots off.
+  carries no note, has consent for diagnostics and screenshots off, and asks to
+  be kept private (ADR 6).
+- The choice is read again at each point it matters (updated 2026-12-08). If it
+  cannot be read, `sendCrashAutomatically` sends nothing and logs why. Switching
+  to never deletes automatic reports still waiting in the outbox, and a pass
+  drops an automatic report unsent unless the choice is still always, so a
+  report queued under always cannot go out after the person has said never.
+- A crash sheet opens with the prefilled wording in the note. It cannot be sent
+  until the person has changed that wording, because a note that only repeats the
+  prefill tells the app nothing the automatic route would not.
 - A person can still write a crash note by hand through the sheet, which is an
   ordinary report.
 

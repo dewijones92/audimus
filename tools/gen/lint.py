@@ -146,7 +146,7 @@ def lint_wording():
 
 def report_skipped_scan():
     message = (
-        "The forbidden-terms scan did NOT run: AUDIMUS_FORBIDDEN_TERMS is empty. "
+        "The forbidden-terms scan did NOT run: AUDIMUS_FORBIDDEN_TERMS holds no terms. "
         "No file was checked for app or host names. "
         "This is expected on a pull request from a fork, where secrets are withheld; "
         "a maintainer must run the scan before merging."
@@ -160,15 +160,16 @@ def report_skipped_scan():
             with open(summary, "a", encoding="utf-8") as handle:
                 handle.write(f"### Forbidden-terms scan skipped\n\n{message}\n")
     if os.environ.get(REQUIRE_TERMS_VARIABLE, "").strip().lower() in {"1", "true", "yes"}:
-        return [f"{REQUIRE_TERMS_VARIABLE} is set, so an empty AUDIMUS_FORBIDDEN_TERMS is a failure"]
+        return [f"{REQUIRE_TERMS_VARIABLE} is set, so an AUDIMUS_FORBIDDEN_TERMS with no terms is a failure"]
     return []
 
 
 def lint_forbidden_terms():
-    raw = os.environ.get("AUDIMUS_FORBIDDEN_TERMS", "").strip()
-    if not raw:
+    raw = os.environ.get("AUDIMUS_FORBIDDEN_TERMS", "")
+    terms = [term.strip() for term in raw.split(",") if term.strip()]
+    if not terms:
         return report_skipped_scan()
-    patterns = [re.compile(term.strip(), re.IGNORECASE) for term in raw.split(",") if term.strip()]
+    patterns = [re.compile(term, re.IGNORECASE) for term in terms]
     problems = []
     for path in sorted(ROOT.rglob("*")):
         if not path.is_file() or any(part in SKIPPED_DIRS for part in path.relative_to(ROOT).parts):

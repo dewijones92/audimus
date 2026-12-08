@@ -131,6 +131,28 @@
         ]
       },
       "canonical": "{\"app\":\"example-app\",\"appVersion\":\"1.0.0\",\"automatic\":false,\"consent\":{\"diagnostics\":true,\"screenshot\":true},\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"keepPrivate\":false,\"kind\":\"diagnostics\",\"platform\":\"ios\",\"reportedAt\":\"2026-12-04T10:00:00Z\",\"schemaVersion\":1,\"screenshots\":[{\"base64\":\"AAAA\",\"height\":20,\"mimeType\":\"image/jpeg\",\"name\":\"a.jpg\",\"width\":10}],\"trustedDevice\":false}"
+    },
+    {
+      "name": "a client version is kept and numbers in unknown fields are written in their shortest form",
+      "input": {
+        "idempotencyKey": "ak_0123456789abcdefghjkmnpqrs",
+        "app": "example-app",
+        "appVersion": "1.2.3",
+        "platform": "android",
+        "kind": "feedback",
+        "reportedAt": "2026-12-04T10:00:00Z",
+        "note": "Hello",
+        "clientVersion": "audimus-dart/0.2.0",
+        "consent": {
+          "diagnostics": false,
+          "screenshot": false
+        },
+        "futureTopLevel": {
+          "score": -2.25,
+          "ratio": 0.5
+        }
+      },
+      "canonical": "{\"app\":\"example-app\",\"appVersion\":\"1.2.3\",\"automatic\":false,\"clientVersion\":\"audimus-dart/0.2.0\",\"consent\":{\"diagnostics\":false,\"screenshot\":false},\"futureTopLevel\":{\"ratio\":0.5,\"score\":-2.25},\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"keepPrivate\":false,\"kind\":\"feedback\",\"note\":\"Hello\",\"platform\":\"android\",\"reportedAt\":\"2026-12-04T10:00:00Z\",\"schemaVersion\":1,\"trustedDevice\":false}"
     }
   ],
   "attachments": [
@@ -170,6 +192,24 @@
         "futureField": true
       },
       "canonical": "{\"app\":\"example-app\",\"diagnostics\":{\"counts\":{\"x\":1},\"log\":[\"a\",\"b\"]},\"futureField\":true,\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs.d\",\"kind\":\"diagnostics\",\"reportKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"schemaVersion\":1}"
+    },
+    {
+      "name": "numbers in diagnostics are written in their shortest form",
+      "input": {
+        "idempotencyKey": "ak_0123456789abcdefghjkmnpqrs.d",
+        "reportKey": "ak_0123456789abcdefghjkmnpqrs",
+        "app": "example-app",
+        "kind": "diagnostics",
+        "diagnostics": {
+          "battery": 0.82,
+          "load": 100.0,
+          "offset": -0.0,
+          "peak": 1e+21,
+          "ratio": 1e-07,
+          "count": 3
+        }
+      },
+      "canonical": "{\"app\":\"example-app\",\"diagnostics\":{\"battery\":0.82,\"count\":3,\"load\":100,\"offset\":0,\"peak\":1e+21,\"ratio\":1e-7},\"idempotencyKey\":\"ak_0123456789abcdefghjkmnpqrs.d\",\"kind\":\"diagnostics\",\"reportKey\":\"ak_0123456789abcdefghjkmnpqrs\",\"schemaVersion\":1}"
     }
   ],
   "requests": [

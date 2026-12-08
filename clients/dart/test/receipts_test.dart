@@ -88,19 +88,38 @@ void main() {
       ),
     );
 
-    test('queued, held and unknown all read as being checked', () {
-      for (final status in [
-        ReceiptStatus.queued,
-        ReceiptStatus.held,
-        ReceiptStatus.unknown,
-      ]) {
+    test('queued and held read as being checked', () {
+      for (final status in [ReceiptStatus.queued, ReceiptStatus.held]) {
         expect(apply(status).state, ReceiptState.checking, reason: status.name);
       }
     });
 
-    test('live and shipped map to themselves', () {
+    test('live, shipped and closed map to themselves', () {
       expect(apply(ReceiptStatus.live).state, ReceiptState.live);
       expect(apply(ReceiptStatus.shipped).state, ReceiptState.shipped);
+      expect(apply(ReceiptStatus.closed).state, ReceiptState.closed);
+    });
+
+    test('an unknown status keeps whatever the receipt already showed', () {
+      for (final state in [ReceiptState.checking, ReceiptState.live]) {
+        final unknown = _receipt(
+          'k',
+          state: state,
+        ).withStatus(const StatusReply(status: ReceiptStatus.unknown));
+        expect(unknown.state, state, reason: state.name);
+      }
+    });
+
+    test('a closed receipt keeps the address of its issue', () {
+      final closed = apply(
+        ReceiptStatus.live,
+        url: 'https://github.com/example-org/example-app/issues/4',
+      ).withStatus(const StatusReply(status: ReceiptStatus.closed));
+      expect(closed.state, ReceiptState.closed);
+      expect(
+        closed.issueUrl,
+        'https://github.com/example-org/example-app/issues/4',
+      );
     });
 
     test('keeps what it already knew when the reply leaves it out', () {
@@ -117,6 +136,7 @@ void main() {
       expect(_receipt('k', state: ReceiptState.checking).isOpen, isTrue);
       expect(_receipt('k', state: ReceiptState.live).isOpen, isTrue);
       expect(_receipt('k', state: ReceiptState.shipped).isOpen, isFalse);
+      expect(_receipt('k', state: ReceiptState.closed).isOpen, isFalse);
       expect(_receipt('k', state: ReceiptState.refused).isOpen, isFalse);
       expect(_receipt('k', state: ReceiptState.waiting).isOpen, isFalse);
     });
@@ -133,11 +153,15 @@ void main() {
         issueUrl: 'https://x/2',
         issueNumber: 2,
         shippedIn: '1.0',
+        note: 'My note',
+        refusal: 'Too many today',
       );
       final copy = Receipt.fromJson(
         jsonDecode(jsonEncode(original.toJson())) as Map<String, Object?>,
       );
       expect(copy.toJson(), original.toJson());
+      expect(copy.note, 'My note');
+      expect(copy.refusal, 'Too many today');
     });
 
     test('an unknown state from a newer version reads as being checked', () {
@@ -256,26 +280,42 @@ void main() {
       expect((await book.load()).length, 25);
     });
 
-    test('unreadable stored receipts are logged and ignored', () async {
+    test('keeps each receipt under a key of its own', () async {
       final store = MemoryStore();
-      await store.write(Protocol.storageReceipts, '{not json');
-      final log = LogBuffer();
-      final book = ReceiptBook(store, log);
-      expect(await book.load(), isEmpty);
-      expect(log.lines().single, contains('unreadable'));
+      final book = ReceiptBook(store, LogBuffer());
+      await book.upsert(_receipt('ak_one'));
+      expect(store.snapshot.keys, ['${Protocol.storageReceiptPrefix}ak_one']);
+      await book.remove('ak_one');
+      expect(store.snapshot, isEmpty);
     });
 
-    test('skips an entry that is not an object', () async {
+    test('one unreadable receipt is logged and the rest are kept', () async {
       final store = MemoryStore();
-      await store.write(
-        Protocol.storageReceipts,
-        jsonEncode([
-          1,
-          {'key': 'k', 'createdAtMs': 3, 'state': 'live'},
-        ]),
+      final log = LogBuffer();
+      final book = ReceiptBook(store, log);
+      await book.upsert(_receipt('good'));
+      await store.write(ReceiptBook.storeKey('bad'), '{not json');
+      await store.write(ReceiptBook.storeKey('odd'), '[1]');
+      final all = await book.load();
+      expect(all.map((receipt) => receipt.key), ['good']);
+      expect(
+        log.lines().where((line) => line.contains('unreadable')).length,
+        2,
       );
-      final all = await ReceiptBook(store, LogBuffer()).load();
-      expect(all.single.key, 'k');
+    });
+
+    test('an unreadable receipt is left in place, not deleted', () async {
+      final store = MemoryStore();
+      final book = ReceiptBook(store, LogBuffer());
+      await store.write(ReceiptBook.storeKey('bad'), '{not json');
+      await book.upsert(_receipt('good'));
+      expect(store.snapshot.containsKey(ReceiptBook.storeKey('bad')), isTrue);
+    });
+
+    test('ignores keys that are not receipts', () async {
+      final store = MemoryStore();
+      await store.write(Protocol.storageReceipts, '[]');
+      expect(await ReceiptBook(store, LogBuffer()).load(), isEmpty);
     });
   });
 }

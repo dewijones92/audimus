@@ -98,6 +98,21 @@ report_cases = [
     ("every field, odd characters and unknown fields are kept", full),
     ("unknown platform and entry point values fall back to other", unknown_values),
     ("an inline screenshot is written in order", with_inline_screenshot),
+    (
+        "a client version is kept and numbers in unknown fields are written in their shortest form",
+        {
+            "idempotencyKey": KEY,
+            "app": "example-app",
+            "appVersion": "1.2.3",
+            "platform": "android",
+            "kind": "feedback",
+            "reportedAt": "2026-12-04T10:00:00Z",
+            "note": "Hello",
+            "clientVersion": "audimus-dart/0.2.0",
+            "consent": {"diagnostics": False, "screenshot": False},
+            "futureTopLevel": {"score": -2.25, "ratio": 0.5},
+        },
+    ),
 ]
 attachment_cases = [
     (
@@ -125,6 +140,16 @@ attachment_cases = [
             "kind": "diagnostics",
             "diagnostics": {"log": ["a", "b"], "counts": {"x": 1}},
             "futureField": True,
+        },
+    ),
+    (
+        "numbers in diagnostics are written in their shortest form",
+        {
+            "idempotencyKey": KEY + ".d",
+            "reportKey": KEY,
+            "app": "example-app",
+            "kind": "diagnostics",
+            "diagnostics": {"battery": 0.82, "load": 100.0, "offset": -0.0, "peak": 1e21, "ratio": 1e-7, "count": 3},
         },
     ),
 ]
@@ -525,5 +550,66 @@ write(
         ],
         "backoff": [{"attempts": a, "seconds": ref.backoff_seconds(a)} for a in (0, 1, 2, 3, 4, 10, 11, 30)],
     },
+)
+
+number_inputs = [
+    ("zero", 0, "0"),
+    ("a positive integer", 42, "42"),
+    ("a negative integer", -17, "-17"),
+    ("the largest safe integer", 9007199254740991, "9007199254740991"),
+    ("the smallest safe integer", -9007199254740991, "-9007199254740991"),
+    ("a fraction", 0.82, "0.82"),
+    ("a negative fraction", -0.5, "-0.5"),
+    ("a whole number written with a fraction has no point", 100.0, "100"),
+    ("three point nought is three", 3.0, "3"),
+    ("negative zero is zero", -0.0, "0"),
+    ("a tenth", 0.1, "0.1"),
+    ("a sum that is not exact keeps all its digits", 0.30000000000000004, "0.30000000000000004"),
+    ("digits on both sides of the point", 123456.789, "123456.789"),
+    ("a value just above one", 1.0000000000000002, "1.0000000000000002"),
+    ("ten to the sixteen is written in full", 1e16, "10000000000000000"),
+    ("ten to the twenty is written in full", 1e20, "100000000000000000000"),
+    ("digits that stop short of the point are padded with zeros", 1.2345678901234568e20, "123456789012345680000"),
+    ("ten to the twenty-one has an exponent", 1e21, "1e+21"),
+    ("a large value with several digits has an exponent", 1.5e300, "1.5e+300"),
+    ("the largest double", 1.7976931348623157e308, "1.7976931348623157e+308"),
+    ("a millionth is a plain decimal", 0.000001, "0.000001"),
+    ("a ten millionth has an exponent", 1e-7, "1e-7"),
+    ("a small value with several digits has an exponent", 2.5e-7, "2.5e-7"),
+    ("the smallest double", 5e-324, "5e-324"),
+]
+for name, value, wanted in number_inputs:
+    if ref.canonical_json(value) != wanted:
+        raise SystemExit(f"number {name}: the reference wrote {ref.canonical_json(value)!r}, not {wanted!r}")
+write(
+    "numbers.json",
+    {
+        "cases": [{"name": n, "input": value, "canonical": wanted} for n, value, wanted in number_inputs],
+        "rejected": ["nan", "infinity", "negativeInfinity", "integerTooLarge", "integerTooSmall"],
+    },
+)
+
+endpoint_inputs = [
+    ("an https address is ready", "https://feedback.example.net"),
+    ("an https address with a port and a path is ready", "https://feedback.example.net:8443/api"),
+    ("the scheme is read in any letter case", "HTTPS://Feedback.Example.net"),
+    ("surrounding whitespace is ignored", "  https://feedback.example.net \n"),
+    ("plain http to localhost is ready for development", "http://localhost:8787"),
+    ("plain http to 127.0.0.1 is ready for development", "http://127.0.0.1:8787"),
+    ("plain http to a development host is read in any letter case", "http://LocalHost"),
+    ("plain http to any other host is insecure", "http://feedback.example.net"),
+    ("plain http to an emulator address is insecure", "http://10.0.2.2:8787"),
+    ("an empty address is not configured", ""),
+    ("an absent address is not configured", None),
+    ("whitespace alone is not configured", " \t "),
+    ("an address with no scheme is invalid", "feedback.example.net"),
+    ("another scheme is invalid", "ftp://feedback.example.net"),
+    ("an https address with no host is invalid", "https://"),
+    ("an address with a space in it is invalid", "https://feedback.example.net/a b"),
+    ("an address whose host is only a port is invalid", "https://:8443"),
+]
+write(
+    "endpoint.json",
+    {"cases": [{"name": n, "input": value, "status": ref.endpoint_status(value)} for n, value in endpoint_inputs]},
 )
 print("vectors written")

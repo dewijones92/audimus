@@ -6,7 +6,7 @@ PROTOCOL_HEADERS_IDEMPOTENCY_KEY = "Idempotency-Key"
 PROTOCOL_HEADERS_CONTENT_TYPE = "Content-Type"
 #: The header that says a request body is compressed. It is optional.
 PROTOCOL_HEADERS_CONTENT_ENCODING = "Content-Encoding"
-#: The reply header that asks a client to wait before trying again. A wait longer than the backoff the client would use on its own wins.
+#: The reply header that asks a client to wait before trying again. A client reads it only on a 5xx or on a 404, 408, 425 or 429, and only as a whole number of seconds. It ignores an HTTP date, caps the wait at the longest backoff, and uses it only when it is longer than the backoff the client would use on its own.
 PROTOCOL_HEADERS_RETRY_AFTER = "Retry-After"
 #: The media type of every request and reply body.
 PROTOCOL_MEDIA_TYPES_JSON = "application/json"
@@ -18,6 +18,26 @@ PROTOCOL_PATHS_REPORTS = "/v1/reports"
 PROTOCOL_PATHS_ATTACHMENTS = "/v1/attachments"
 #: Where a client asks how a stored report is getting on. The id is the one the server gave when it accepted the report.
 PROTOCOL_PATHS_REPORT_STATUS = "/v1/reports/{id}/status"
+#: Where a client asks how several stored reports are getting on in one request. A server that does not offer it answers 404, and the client asks about each report on its own instead.
+PROTOCOL_PATHS_STATUS_BATCH = "/v1/status"
+#: The largest screenshot a client sends, counted as image bytes before base64. A client refuses a bigger one when the note is saved, and a server may refuse it too.
+PROTOCOL_LIMITS_SCREENSHOT_MAX_BYTES = 2097152
+#: The largest diagnostics object a client sends, counted as the bytes of its canonical JSON. A client refuses a bigger one when the note is saved.
+PROTOCOL_LIMITS_DIAGNOSTICS_MAX_BYTES = 65536
+#: The largest request body a server accepts, as it arrives and before any decompression. A server refuses a bigger one with a 413 and a JSON refusal.
+PROTOCOL_LIMITS_REQUEST_MAX_BYTES = 4194304
+#: The largest a request body may be once decompressed. A server refuses a bigger one with a 413 and a JSON refusal.
+PROTOCOL_LIMITS_DECOMPRESSED_MAX_BYTES = 16777216
+#: The prefix a client also accepts, in place of https, but only for a development host.
+PROTOCOL_ENDPOINT_DEV_PREFIX = "http://"
+#: The hosts, separated by commas, that may be reached over plain http for development.
+PROTOCOL_ENDPOINT_DEV_HOSTS = "localhost,127.0.0.1"
+#: The largest whole number, in either direction, that canonical JSON writes. A larger one is an error, because not every language keeps it exactly.
+PROTOCOL_CANONICAL_JSON_MAX_SAFE_INTEGER = 9007199254740991
+#: A number at or above ten to the power of this is written with an exponent, such as 1e+21, and a smaller one in full digits.
+PROTOCOL_CANONICAL_JSON_LARGE_EXPONENT = 21
+#: A number below ten to the power of this is written with an exponent, such as 1e-7, and a larger one as a plain decimal.
+PROTOCOL_CANONICAL_JSON_SMALL_EXPONENT = -6
 #: What every key a client makes starts with.
 PROTOCOL_IDEMPOTENCY_KEY_PREFIX = "ak_"
 #: How many random characters follow the prefix.
@@ -36,6 +56,8 @@ PROTOCOL_ACCEPTED_DUPLICATE_FIELD = "duplicate"
 PROTOCOL_REFUSAL_FIELD = "refused"
 #: Statuses that are never a final refusal, even with a JSON body: not found, request timeout, too early and too many requests.
 PROTOCOL_REFUSAL_NEVER_FINAL_STATUSES = (404, 408, 425, 429)
+#: How many characters of a refusal's reason a client keeps beside the note it refused, so a long or hostile reason cannot fill the store.
+PROTOCOL_REFUSAL_STORED_REASON_MAX_LENGTH = 500
 #: The wait after a first failure. It doubles with each further failure.
 PROTOCOL_RETRY_BACKOFF_BASE_SECONDS = 30
 #: The longest the wait grows to.
@@ -52,9 +74,19 @@ PROTOCOL_TIMEOUT_BYTES_PER_SECOND = 4096
 PROTOCOL_TIMEOUT_MIN_SECONDS = 45
 #: The longest request timeout.
 PROTOCOL_TIMEOUT_MAX_SECONDS = 360
-#: The start of the store key of every item waiting to be sent.
+#: The store key that holds the version of the layout the other keys follow.
+PROTOCOL_STORAGE_LAYOUT_KEY = "audimus.layout"
+#: The layout this version of the protocol writes. A store without the marker, or with an older one, is migrated and then marked.
+PROTOCOL_STORAGE_LAYOUT_VERSION = 2
+#: The start of the store key of the details of every item waiting to be sent. The details are small and are rewritten after each failed try.
+PROTOCOL_STORAGE_ENTRY_PREFIX = "audimus.entry."
+#: The start of the store key of the request body of every item waiting to be sent. A body is written once and never rewritten.
+PROTOCOL_STORAGE_BODY_PREFIX = "audimus.body."
+#: The start of the store key of each of the person's receipts. Each receipt has a key of its own, so two writers never overwrite each other's.
+PROTOCOL_STORAGE_RECEIPT_PREFIX = "audimus.receipt."
+#: The start of the store key of every item waiting to be sent in layout 1, which kept each whole item under one key. It is read once to migrate and then deleted.
 PROTOCOL_STORAGE_OUTBOX_PREFIX = "audimus.outbox."
-#: The store key that holds the person's receipts.
+#: The store key that held every receipt as one list in layout 1. It is read once to migrate and then deleted.
 PROTOCOL_STORAGE_RECEIPTS = "audimus.receipts"
 #: The store key that remembers whether the diagnostics box was ticked last time.
 PROTOCOL_STORAGE_DIAGNOSTICS_CHOICE = "audimus.prefs.diagnostics"

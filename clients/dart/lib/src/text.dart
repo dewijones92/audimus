@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'generated/models.g.dart';
 
 const Set<int> _asciiWhitespace = {0x20, 0x09, 0x0A, 0x0B, 0x0C, 0x0D};
@@ -45,6 +47,18 @@ int compareCodePoints(String a, String b) {
       return left.current < right.current ? -1 : 1;
     }
   }
+}
+
+int utf8Length(String text) => utf8.encode(text).length;
+
+int decodedBase64Length(String encoded) {
+  var padding = 0;
+  if (encoded.endsWith('==')) {
+    padding = 2;
+  } else if (encoded.endsWith('=')) {
+    padding = 1;
+  }
+  return (encoded.length * 3) ~/ 4 - padding;
 }
 
 bool looksLikeEmail(String value) =>

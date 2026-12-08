@@ -30,6 +30,21 @@ final class PublicReport {
   );
 }
 
+String? _capped(String? value, int max) =>
+    value == null ? null : truncateCodePoints(value, max);
+
+ReportItem? cappedItem(ReportItem? item) {
+  if (item == null) {
+    return null;
+  }
+  return ReportItem(
+    kind: _capped(item.kind, SchemaLimits.reportItemKindMaxLength),
+    id: _capped(item.id, SchemaLimits.reportItemIdMaxLength),
+    title: _capped(item.title, SchemaLimits.reportItemTitleMaxLength),
+    extra: item.extra,
+  );
+}
+
 String fillTemplate(String template, Map<String, String> values) =>
     template.replaceAllMapped(
       _placeholder,

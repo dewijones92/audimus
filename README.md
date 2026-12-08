@@ -45,16 +45,22 @@ Dart runs.
 3. When the server confirms it has the note, and says which report it is, the
    saved copy is removed. Not before.
 4. If the server says the note cannot be accepted, and says so clearly in the
-   documented way, the client stops sending it and tells the person.
-5. Screenshots and diagnostics follow their note, never ahead of it.
+   documented way, the client stops sending it and tells the person. The note's
+   words and the reason stay on the device, so nothing the person wrote is lost.
+5. Screenshots and diagnostics follow their note, never ahead of it. One that is
+   too big for the server is left out, and the app is told.
+6. While a note is still waiting, the person can take it back.
 
 The person can always see what is still waiting, and what has become of what
-they sent.
+they sent: still being checked, public, shipped, or closed.
 
 ## Principles
 
 - **Public by default, private where it matters.** The note is a public issue.
-  Emails, diagnostics and screenshots are never put in it.
+  Emails, diagnostics and screenshots are never put in it, and a crash report,
+  an automatic report or anything asked to be kept private is never posted.
+- **Nothing leaves in clear text.** The endpoint must be `https`, with plain
+  `http` allowed only to `localhost` and `127.0.0.1` for development.
 - **Honest wording.** What the screen says is what happens.
 - **Keep every note until the server answers.** Disk first. A note is deleted
   only when the server accepts it or refuses it for good, and a refused note
@@ -89,19 +95,29 @@ must fail, so a runner that stops failing is noticed.
 `docs/protocol.md` describes the endpoints, objects and constants in plain
 words. It is generated from the contract, so do not edit it by hand.
 
+The wording lint checks files for the app and host names listed in the
+`AUDIMUS_FORBIDDEN_TERMS` secret. On a pull request from a fork that secret is
+withheld, so the scan is skipped with a warning and a maintainer runs it before
+merging. On a personal fork's own pushes the secret is also missing, and CI
+fails the wording lint on purpose until the fork sets its own
+`AUDIMUS_FORBIDDEN_TERMS` secret.
+
 ### Trying a client by hand
 
 `tools/dev_server/dev_server.py` is a small server for the client protocol that
 needs only Python 3. It accepts reports and attachments, answers status requests
-and prints what it receives, keeping everything in memory:
+(one at a time and in a batch) and prints what it receives, keeping everything in
+memory:
 
 ```sh
 python3 tools/dev_server/dev_server.py --port 8787
 ```
 
-Point a client's `endpoint` at `http://127.0.0.1:8787`. The options for a fixed
-receipt status, failing the first posts and refusing reports are listed by
-`--help` and described in `clients/dart/README.md`.
+Point a client's `endpoint` at `http://127.0.0.1:8787`. It has no authentication
+and no limits beyond the protocol's, so keep it on loopback unless you mean
+otherwise. The options for a fixed receipt status, failing the first posts,
+refusing reports and switching off the batch route are listed by `--help` and
+described in `clients/dart/README.md`.
 
 ## Using it
 

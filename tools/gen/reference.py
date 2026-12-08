@@ -20,8 +20,84 @@ PLACEHOLDER = re.compile(r"\{([A-Za-z0-9_]+)\}")
 KEY_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 
+def format_float(value):
+    if value != value or value in (float("inf"), float("-inf")):
+        raise ValueError("canonical JSON cannot hold NaN or infinity")
+    if value == 0:
+        return "0"
+    sign = "-" if value < 0 else ""
+    mantissa, _, exponent = repr(abs(value)).partition("e")
+    whole, _, fraction = mantissa.partition(".")
+    joined = whole + fraction
+    digits = joined.lstrip("0")
+    point = len(whole) + int(exponent or 0) - (len(joined) - len(digits))
+    digits = digits.rstrip("0")
+    count = len(digits)
+    large = PROTOCOL["canonicalJson"]["largeExponent"]
+    small = PROTOCOL["canonicalJson"]["smallExponent"]
+    if count <= point <= large:
+        text = digits + "0" * (point - count)
+    elif 0 < point <= large:
+        text = digits[:point] + "." + digits[point:]
+    elif small < point <= 0:
+        text = "0." + "0" * -point + digits
+    else:
+        shown = point - 1
+        tail = f"e{'+' if shown >= 0 else '-'}{abs(shown)}"
+        text = digits + tail if count == 1 else digits[0] + "." + digits[1:] + tail
+    return sign + text
+
+
 def canonical_json(value):
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    if value is None:
+        return "null"
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if isinstance(value, int):
+        if abs(value) > PROTOCOL["canonicalJson"]["maxSafeInteger"]:
+            raise ValueError("canonical JSON cannot hold an integer beyond the safe range")
+        return str(value)
+    if isinstance(value, float):
+        return format_float(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, (list, tuple)):
+        return "[" + ",".join(canonical_json(item) for item in value) + "]"
+    if isinstance(value, dict):
+        if not all(isinstance(key, str) for key in value):
+            raise ValueError("canonical JSON keys must be strings")
+        return "{" + ",".join(f"{json.dumps(key, ensure_ascii=False)}:{canonical_json(value[key])}" for key in sorted(value)) + "}"
+    raise ValueError(f"canonical JSON cannot hold {type(value).__name__}")
+
+
+def rejected_number(name):
+    return {
+        "nan": float("nan"),
+        "infinity": float("inf"),
+        "negativeInfinity": float("-inf"),
+        "integerTooLarge": PROTOCOL["canonicalJson"]["maxSafeInteger"] + 1,
+        "integerTooSmall": -PROTOCOL["canonicalJson"]["maxSafeInteger"] - 1,
+    }[name]
+
+
+def endpoint_status(configured):
+    value = trim_ascii(configured or "")
+    if not value:
+        return "notConfigured"
+    pattern = PROTOCOL["supportLink"]["remainderPattern"]
+    secure = PROTOCOL["supportLink"]["prefix"]
+    development = PROTOCOL["endpoint"]["devPrefix"]
+    lowered = value.lower()
+    if lowered.startswith(secure):
+        return "ready" if re.fullmatch(pattern, value[len(secure) :]) else "invalid"
+    if lowered.startswith(development):
+        match = re.fullmatch(pattern, value[len(development) :])
+        if not match:
+            return "invalid"
+        return "ready" if match.group(1).lower() in PROTOCOL["endpoint"]["devHosts"].split(",") else "insecure"
+    return "invalid"
 
 
 def trim_ascii(text):
@@ -256,6 +332,19 @@ def check_vectors(directory=VECTORS):
             PROTOCOL["headers"]["idempotencyKey"]: case["key"],
         }
         expect("envelope request " + case["name"], headers, case["headers"])
+
+    numbers = vectors("numbers.json")
+    for case in numbers["cases"]:
+        expect("number " + case["name"], canonical_json(case["input"]), case["canonical"])
+    for name in numbers["rejected"]:
+        try:
+            canonical_json(rejected_number(name))
+            failures.append(f"rejected number {name}: expected a ValueError, but it was written")
+        except ValueError:
+            pass
+
+    for case in vectors("endpoint.json")["cases"]:
+        expect("endpoint " + case["name"], endpoint_status(case["input"]), case["status"])
 
     for case in vectors("title.json")["cases"]:
         expect("title " + case["name"], title_from_note(case["note"]), case["title"])

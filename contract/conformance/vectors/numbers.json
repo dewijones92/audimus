@@ -1,0 +1,29 @@
+{
+  "cases": [
+    { "name": "zero", "input": 0, "canonical": "0" },
+    { "name": "a positive integer", "input": 42, "canonical": "42" },
+    { "name": "a negative integer", "input": -17, "canonical": "-17" },
+    { "name": "the largest safe integer", "input": 9007199254740991, "canonical": "9007199254740991" },
+    { "name": "the smallest safe integer", "input": -9007199254740991, "canonical": "-9007199254740991" },
+    { "name": "a fraction", "input": 0.82, "canonical": "0.82" },
+    { "name": "a negative fraction", "input": -0.5, "canonical": "-0.5" },
+    { "name": "a whole number written with a fraction has no point", "input": 100.0, "canonical": "100" },
+    { "name": "three point nought is three", "input": 3.0, "canonical": "3" },
+    { "name": "negative zero is zero", "input": -0.0, "canonical": "0" },
+    { "name": "a tenth", "input": 0.1, "canonical": "0.1" },
+    { "name": "a sum that is not exact keeps all its digits", "input": 0.30000000000000004, "canonical": "0.30000000000000004" },
+    { "name": "digits on both sides of the point", "input": 123456.789, "canonical": "123456.789" },
+    { "name": "a value just above one", "input": 1.0000000000000002, "canonical": "1.0000000000000002" },
+    { "name": "ten to the sixteen is written in full", "input": 1e+16, "canonical": "10000000000000000" },
+    { "name": "ten to the twenty is written in full", "input": 1e+20, "canonical": "100000000000000000000" },
+    { "name": "digits that stop short of the point are padded with zeros", "input": 1.2345678901234568e+20, "canonical": "123456789012345680000" },
+    { "name": "ten to the twenty-one has an exponent", "input": 1e+21, "canonical": "1e+21" },
+    { "name": "a large value with several digits has an exponent", "input": 1.5e+300, "canonical": "1.5e+300" },
+    { "name": "the largest double", "input": 1.7976931348623157e+308, "canonical": "1.7976931348623157e+308" },
+    { "name": "a millionth is a plain decimal", "input": 0.000001, "canonical": "0.000001" },
+    { "name": "a ten millionth has an exponent", "input": 1e-07, "canonical": "1e-7" },
+    { "name": "a small value with several digits has an exponent", "input": 2.5e-07, "canonical": "2.5e-7" },
+    { "name": "the smallest double", "input": 5e-324, "canonical": "5e-324" }
+  ],
+  "rejected": ["nan", "infinity", "negativeInfinity", "integerTooLarge", "integerTooSmall"]
+}

@@ -1,3 +1,4 @@
+import 'endpoint.dart';
 import 'generated/models.g.dart';
 import 'text.dart';
 
@@ -25,6 +26,8 @@ final class AudimusConfig {
   final String? osVersion;
   final String? installId;
   final bool trustedDevice;
+
+  EndpointStatus get endpointStatus => endpointStatusOf(endpoint);
 
   String get appName {
     final shown = trimAscii(displayName ?? '');

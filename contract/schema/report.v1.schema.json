@@ -58,14 +58,19 @@
       "maxLength": 64,
       "description": "A random id made on the device. Never derived from the person."
     },
+    "clientVersion": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "The client kit that sent the report, as its name and version, such as audimus-dart/0.2.0. It tells a server which kit a report came from and is never shown publicly."
+    },
     "kind": {
       "$ref": "#/$defs/ReportKind",
-      "description": "What sort of report this is."
+      "description": "What sort of report this is. A server never posts a report of kind crash as a public issue."
     },
     "automatic": {
       "type": "boolean",
       "default": false,
-      "description": "True when the person did not write this report, so it is an error report sent after they agreed."
+      "description": "True when the person did not write this report, so it is an error report sent after they agreed. A server never posts an automatic report as a public issue."
     },
     "entryPoint": {
       "$ref": "#/$defs/EntryPoint",
@@ -79,7 +84,7 @@
     "note": {
       "type": "string",
       "maxLength": 4000,
-      "description": "The person's own words. Posted publicly unless keepPrivate is honoured.",
+      "description": "The person's own words. They are posted publicly, unless the report is automatic, is of kind crash or asks to be kept private.",
       "x-public": true
     },
     "email": {
@@ -109,7 +114,7 @@
     "keepPrivate": {
       "type": "boolean",
       "default": false,
-      "description": "A request to keep this one off GitHub. Only honoured for a device the server itself trusts, never because the client says so."
+      "description": "A request to keep this report off GitHub. A server never posts a report as a public issue when this is true. When it does not trust the device it holds the report instead of ignoring the request, so a request is never turned into a public post. A client sets it true for every automatic report."
     },
     "trustedDevice": {
       "type": "boolean",
@@ -150,7 +155,7 @@
       "description": "What sort of report it is.",
       "x-valueDescriptions": {
         "feedback": "A note the person wrote.",
-        "crash": "A report about an error that stopped the app.",
+        "crash": "A report about an error that stopped the app. It is never posted as a public issue.",
         "diagnostics": "A report that carries diagnostics."
       }
     },
@@ -231,7 +236,7 @@
         },
         "base64": {
           "type": "string",
-          "description": "The image bytes, base64 encoded."
+          "description": "The image bytes, base64 encoded. The decoded image may be at most the screenshot byte limit in the protocol constants."
         }
       }
     },
@@ -321,7 +326,7 @@
     },
     "ReceiptStatus": {
       "type": "string",
-      "enum": ["queued", "held", "live", "shipped", "unknown"],
+      "enum": ["queued", "held", "live", "shipped", "closed", "unknown"],
       "x-fallback": "unknown",
       "description": "How a stored report is getting on, as the server tells it. An unrecognised value is read as unknown.",
       "x-valueDescriptions": {
@@ -329,7 +334,8 @@
         "held": "The server has the report and is holding it back for now. A client shows it as still being checked.",
         "live": "The report is public as an issue, and the reply has its address.",
         "shipped": "The change it led to has been released, and the reply names the version.",
-        "unknown": "The server does not say, and what an unrecognised value is read as. A client shows it as still being checked."
+        "closed": "The report was looked at and closed without a change. A client shows it as closed and stops asking about it.",
+        "unknown": "The server does not say, and what an unrecognised value is read as. A client keeps whatever it last showed for the report."
       }
     },
     "StatusReply": {
@@ -353,6 +359,79 @@
         "shippedIn": {
           "type": "string",
           "description": "A version number, with or without a leading v."
+        }
+      }
+    },
+    "StatusBatchQuery": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id"],
+      "description": "One report a client asks about in a batch.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The id the server gave when it accepted the report."
+        }
+      }
+    },
+    "StatusBatchRequest": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["reports"],
+      "description": "A client's question about several reports at once.",
+      "properties": {
+        "reports": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/StatusBatchQuery"
+          },
+          "description": "The reports to ask about, at most the number this field allows."
+        }
+      }
+    },
+    "StatusBatchEntry": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "status"],
+      "description": "How one report is getting on, inside a batch reply.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The id of the report this entry is about."
+        },
+        "status": {
+          "$ref": "#/$defs/ReceiptStatus",
+          "description": "How the report is getting on."
+        },
+        "issueUrl": {
+          "type": "string",
+          "description": "The address of the public issue, once there is one."
+        },
+        "issueNumber": {
+          "type": "integer",
+          "description": "The number of the public issue on GitHub."
+        },
+        "shippedIn": {
+          "type": "string",
+          "description": "A version number, with or without a leading v."
+        }
+      }
+    },
+    "StatusBatchReply": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["statuses"],
+      "description": "The server's answer to a batch question. A report the server does not know yet is left out, and the client asks again later.",
+      "properties": {
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StatusBatchEntry"
+          },
+          "description": "One entry for each report the server knows."
         }
       }
     }

@@ -14,7 +14,7 @@
       "intro": "🙌 Tell us what's working, what isn't, or what you'd love to see.",
       "noteLabel": "✏️ Your note",
       "publicNotice": "🌍 Your note is posted as a public issue on GitHub so everyone can see it, add ideas and follow along. Please leave out anything private.",
-      "shareSummary": "📋 We share your note, the app name and version, and your device type.",
+      "shareSummary": "📋 We receive your note, the app name, version and build, your device type and system version, a random id for this install, and the version of this kit. After a crash we also receive the error and its stack trace. If your note is public, only the note, the app name and version, your device type and the item you are writing about go into the public issue. Everything else stays private, and a crash report is private all through.",
       "itemChip": "📌 About: {item}",
       "emailLabel": "📧 Reply email (optional)",
       "emailPrivate": "🔒 Only used if we need to ask you something. It is never put in the public issue.",
@@ -61,6 +61,7 @@
       "checking": "⏳ Having a quick check first",
       "live": "✅ Posted! 🎉 Follow it here",
       "shipped": "🚀 Shipped in v{version}, thanks to you!",
+      "closed": "📕 Closed. Thank you for telling us.",
       "refused": "🙁 Sorry, we couldn't accept that one."
     },
     "support": {

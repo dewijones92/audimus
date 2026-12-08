@@ -1,7 +1,7 @@
 import json
 
 import docs
-from model import flatten
+from model import PUBLIC_FIELDS_DESCRIPTION, flatten
 from naming import snake, upper_snake
 
 PY_TYPES = {"string": "str", "int": "int", "bool": "bool"}
@@ -76,9 +76,9 @@ def read_expression(field):
         return f"(_check(data[{key}], dict, {key}) if data.get({key}) is not None else None)"
     if kind == "list":
         ref = field.type.item.ref
-        listed = f"[{ref}.from_dict(_check(item, dict, {key})) for item in _check(data[{key}], list, {key})]"
         if field.required:
-            return listed
+            return f"[{ref}.from_dict(_check(item, dict, {key})) for item in _check(_require(data, {key}), list, {key})]"
+        listed = f"[{ref}.from_dict(_check(item, dict, {key})) for item in _check(data[{key}], list, {key})]"
         return f"({listed} if data.get({key}) is not None else None)"
     raise SystemExit(f"unsupported type {attribute} {field.type}")
 
@@ -174,6 +174,10 @@ def emit_models(model):
         limits.extend(docs.hash_doc(docs.constraint_description(constraint)))
         limits.append(f"{name} = {py_value(constraint.value)}")
     blocks.append("\n".join(limits))
+    public = docs.hash_doc(PUBLIC_FIELDS_DESCRIPTION)
+    names = ", ".join(json.dumps(name) for name in model.public_report_fields())
+    public.append(f"REPORT_PUBLIC_FIELDS = ({names},)")
+    blocks.append("\n".join(public))
     return "\n\n\n".join(blocks) + "\n"
 
 

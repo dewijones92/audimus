@@ -1,0 +1,34 @@
+# 22. Withdrawing a waiting note, and keeping a refused one
+
+- Status: Accepted
+- Date: 2026-12-08
+
+## Context
+
+A person who has pressed Send, and then thinks better of it while the device is
+offline, had no way to take the note back. A note the server refused for good was
+shown as "refused" with nothing to say what it had been or why.
+
+## Decision
+
+- `withdraw(key)` removes a note that is still waiting in the outbox, with its
+  attachments and its receipt, and returns true. It returns false when the note
+  is not waiting: the server already has it, the key is unknown, or it is being
+  sent right now. The outbox claims an entry for the length of a send, and a
+  claimed entry cannot be withdrawn, so a withdrawal cannot race a send.
+- A receipt whose note was refused keeps `note`, the person's words, and
+  `refusal`, the server's reason cut to 500 characters
+  (`refusal.storedReasonMaxLength`). The app can show both, and the person can
+  copy their words out. `dismissReceipt` removes it from the list.
+- The reason is the server's own text, and the receipt is stored on the person's
+  device only.
+- `afterSubmit(submitted, drained)` returns the message to show after sending
+  (`sheetThanks`, `sheetSaved` or `sheetSavedOffline`) and the receipt line for
+  the note, so every app chooses the wording the same way.
+
+## Consequences
+
+- A change of mind costs nothing while a note is waiting.
+- A refused note is not lost to the person who wrote it.
+- A refused receipt holds a copy of the note until it is dismissed, or until it
+  falls outside the newest 200 receipts.

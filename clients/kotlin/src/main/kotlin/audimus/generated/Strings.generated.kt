@@ -21,7 +21,7 @@ interface AudimusStrings {
      */
     val sheetPublicNotice: String
     /**
-     * Wording for `strings.sheet.shareSummary`. In the English text it reads: "📋 We share your note, the app name and version, and your device type."
+     * Wording for `strings.sheet.shareSummary`. In the English text it reads: "📋 We receive your note, the app name, version and build, your device type and system version, a random id for this install, and the version of this kit. After a crash we also receive the error and its stack trace. If your note is public, only the note, the app name and version, your device type and the item you are writing about go into the public issue. Everything else stays private, and a crash report is private all through."
      */
     val sheetShareSummary: String
     /**
@@ -177,6 +177,10 @@ interface AudimusStrings {
      */
     fun receiptShipped(version: String): String
     /**
+     * Wording for `strings.receipt.closed`. In the English text it reads: "📕 Closed. Thank you for telling us."
+     */
+    val receiptClosed: String
+    /**
      * Wording for `strings.receipt.refused`. In the English text it reads: "🙁 Sorry, we couldn't accept that one."
      */
     val receiptRefused: String
@@ -222,7 +226,7 @@ object AudimusStringsEn : AudimusStrings {
     override val sheetIntro: String = "🙌 Tell us what's working, what isn't, or what you'd love to see."
     override val sheetNoteLabel: String = "✏️ Your note"
     override val sheetPublicNotice: String = "🌍 Your note is posted as a public issue on GitHub so everyone can see it, add ideas and follow along. Please leave out anything private."
-    override val sheetShareSummary: String = "📋 We share your note, the app name and version, and your device type."
+    override val sheetShareSummary: String = "📋 We receive your note, the app name, version and build, your device type and system version, a random id for this install, and the version of this kit. After a crash we also receive the error and its stack trace. If your note is public, only the note, the app name and version, your device type and the item you are writing about go into the public issue. Everything else stays private, and a crash report is private all through."
     override fun sheetItemChip(item: String): String = "📌 About: ${item}"
     override val sheetEmailLabel: String = "📧 Reply email (optional)"
     override val sheetEmailPrivate: String = "🔒 Only used if we need to ask you something. It is never put in the public issue."
@@ -261,6 +265,7 @@ object AudimusStringsEn : AudimusStrings {
     override val receiptChecking: String = "⏳ Having a quick check first"
     override val receiptLive: String = "✅ Posted! 🎉 Follow it here"
     override fun receiptShipped(version: String): String = "🚀 Shipped in v${version}, thanks to you!"
+    override val receiptClosed: String = "📕 Closed. Thank you for telling us."
     override val receiptRefused: String = "🙁 Sorry, we couldn't accept that one."
     override fun supportLabel(app: String): String = "❤️ Support ${app}"
     override val tipSheetNotePlaceholder: String = "What would you like to tell us?"

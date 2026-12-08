@@ -54,7 +54,17 @@ final class FakeServer {
       <String, TransportResponse>{};
   final List<Map<String, Object?>> _script = <Map<String, Object?>>[];
   bool online = true;
+  bool batchAvailable = true;
   void Function(RecordedRequest request)? onRequest;
+  Future<void> Function(RecordedRequest request)? duringRequest;
+
+  bool _isBatch(RecordedRequest request) =>
+      request.method == 'POST' && request.path.endsWith('/status');
+
+  int get statusRequests =>
+      requests.where((request) => request.method == 'GET').length;
+
+  int get batchRequests => requests.where(_isBatch).length;
 
   void setScript(List<Object?> items) {
     _script.clear();
@@ -80,6 +90,15 @@ final class FakeServer {
     );
     requests.add(recorded);
     onRequest?.call(recorded);
+    final hook = duringRequest;
+    if (hook != null) {
+      duringRequest = null;
+      await hook(recorded);
+    }
+
+    if (_isBatch(recorded) && !batchAvailable) {
+      return const TransportResponse(status: 404, body: '');
+    }
 
     if (_script.isNotEmpty) {
       final item = _script.removeAt(0);
@@ -115,6 +134,27 @@ final class FakeServer {
       return statusReplies[id] ??
           const TransportResponse(status: 200, body: '{"status":"queued"}');
     }
+    if (_isBatch(recorded)) {
+      final asked = StatusBatchRequest.fromJson(
+        jsonDecode(recorded.body) as Map<String, Object?>,
+      );
+      final statuses = <Object?>[];
+      for (final query in asked.reports) {
+        final reply =
+            statusReplies[query.id] ??
+            const TransportResponse(status: 200, body: '{"status":"queued"}');
+        if (reply.status == 200) {
+          statuses.add(<String, Object?>{
+            ...jsonDecode(reply.body) as Map<String, Object?>,
+            'id': query.id,
+          });
+        }
+      }
+      return TransportResponse(
+        status: 200,
+        body: jsonEncode(<String, Object?>{'statuses': statuses}),
+      );
+    }
     final duplicate = _store(recorded);
     return TransportResponse(
       status: 202,
@@ -131,11 +171,14 @@ final class FakeServer {
   }
 }
 
-AudimusConfig testConfig({bool trustedDevice = false}) => AudimusConfig(
+AudimusConfig testConfig({
+  bool trustedDevice = false,
+  String endpoint = 'https://feedback.example.net',
+}) => AudimusConfig(
   app: 'example-app',
   appVersion: '1.2.3',
   platform: ReportPlatform.android,
-  endpoint: 'https://feedback.example.net',
+  endpoint: endpoint,
   githubRepo: 'example-org/example-app',
   build: '12',
   osVersion: 'Android 15',
@@ -144,7 +187,7 @@ AudimusConfig testConfig({bool trustedDevice = false}) => AudimusConfig(
 );
 
 AudimusClient testClient({
-  required MemoryStore store,
+  required AudimusStore store,
   required FakeServer server,
   required FakeClock clock,
   AudimusConfig? config,
@@ -159,10 +202,20 @@ AudimusClient testClient({
   gzip: gzip,
 );
 
-ScreenshotPart testScreenshot(int number) => ScreenshotPart(
+String base64OfSize(int bytes) {
+  final groups = bytes ~/ 3;
+  final tail = switch (bytes % 3) {
+    1 => 'AA==',
+    2 => 'AAA=',
+    _ => '',
+  };
+  return '${'A' * (groups * 4)}$tail';
+}
+
+ScreenshotPart testScreenshot(int number, {int bytes = 3}) => ScreenshotPart(
   name: 'screen-$number.jpg',
   mimeType: 'image/jpeg',
-  base64: 'AAAA',
+  base64: base64OfSize(bytes),
   width: 10,
   height: 20,
 );

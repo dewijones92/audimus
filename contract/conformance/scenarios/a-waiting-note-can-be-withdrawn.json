@@ -1,0 +1,16 @@
+{
+  "name": "a waiting note can be withdrawn until it is sent",
+  "description": "A person who changes their mind about a note that has not gone yet can take it back, and it never leaves the device. Once the server has it, it cannot be withdrawn.",
+  "steps": [
+    { "op": "submit", "label": "Gone", "note": "I wish I had not written this", "screenshots": 1, "diagnostics": true },
+    { "op": "submit", "label": "Kept", "note": "A note I am happy with" },
+    { "op": "expect", "outbox": 4 },
+    { "op": "withdraw", "label": "Gone", "withdrawn": true },
+    { "op": "expect", "outbox": 1, "receipts": ["missing", "waiting"] },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "outbox": 0, "serverReports": 1, "serverAttachments": 0, "requests": 1, "requestOrder": ["Kept"] },
+    { "op": "withdraw", "label": "Kept", "withdrawn": false },
+    { "op": "withdraw", "label": "Gone", "withdrawn": false },
+    { "op": "expect", "receipts": ["missing", "checking"] }
+  ]
+}

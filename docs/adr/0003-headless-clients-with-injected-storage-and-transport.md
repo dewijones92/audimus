@@ -14,7 +14,13 @@ to send, when to stop) is the same everywhere.
 - The Dart client is pure Dart with no `dart:io` in its core.
 - The app passes in an `AudimusStore` (a small key and value store) and a
   `SendFunction` (one request in, one response out). Gzip is an optional injected
-  encoder, along with the clock, the random source and the log.
+  encoder, along with the clock, the random source and the log. The encoder may
+  finish later (it returns a value or a future), so an app can compress off the
+  main isolate. If it throws, the request goes out uncompressed and the log says
+  so.
+- The client exposes a `changes` stream that fires when the outbox or the
+  receipts change, so a screen can refresh without polling, and `dispose()`
+  closes it.
 - The client owns the behaviour: the outbox, the drain loop, receipts, the sheet
   state, the crash flow and the issue text. The app owns only how bytes reach a
   disk and a server.

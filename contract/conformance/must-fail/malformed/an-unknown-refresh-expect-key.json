@@ -1,0 +1,9 @@
+{
+  "name": "an unknown refresh expect key",
+  "description": "There is no refresh expectation called updated. A runner must fail it rather than skip a check it does not understand.",
+  "steps": [
+    { "op": "submit", "note": "Hello" },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 1, "remaining": 0 } },
+    { "op": "refresh", "expect": { "updated": 1 } }
+  ]
+}

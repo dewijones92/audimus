@@ -1,0 +1,9 @@
+{
+  "name": "claims a note the server already has can be withdrawn",
+  "description": "Once the server has accepted a note it cannot be taken back. A runner must fail a scenario that says otherwise.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "Already sent" },
+    { "op": "drain", "trigger": "tap", "expect": { "accepted": 1, "remaining": 0 } },
+    { "op": "withdraw", "label": "A", "withdrawn": true }
+  ]
+}

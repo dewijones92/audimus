@@ -1,13 +1,25 @@
+import 'dart:convert';
+
 import 'clock.dart';
+import 'crash_consent.dart';
+import 'endpoint.dart';
 import 'generated/protocol.g.dart';
 import 'log_buffer.dart';
 import 'outbox.dart';
 import 'receipts.dart';
+import 'text.dart';
 import 'transport.dart';
 
 enum DrainTrigger { launch, tap, background, networkRestored, afterSend }
 
-enum DrainStop { finished, offline, noSignal, budget, alreadyRunning }
+enum DrainStop {
+  finished,
+  offline,
+  noSignal,
+  budget,
+  alreadyRunning,
+  notConfigured,
+}
 
 final class DrainResult {
   const DrainResult({
@@ -30,24 +42,40 @@ final class Drainer {
     required Outbox outbox,
     required Transport transport,
     required ReceiptBook receipts,
+    required CrashConsent consent,
+    required EndpointStatus Function() endpoint,
     required LogBuffer log,
     required Clock clock,
+    void Function()? onChange,
   }) : _outbox = outbox,
        _transport = transport,
        _receipts = receipts,
+       _consent = consent,
+       _endpoint = endpoint,
        _log = log,
-       _clock = clock;
+       _clock = clock,
+       _onChange = onChange ?? _ignore;
+
+  static void _ignore() {}
 
   final Outbox _outbox;
   final Transport _transport;
   final ReceiptBook _receipts;
+  final CrashConsent _consent;
+  final EndpointStatus Function() _endpoint;
   final LogBuffer _log;
   final Clock _clock;
+  final void Function() _onChange;
   bool _running = false;
+  DrainTrigger? _pending;
 
   Future<DrainResult> run(DrainTrigger trigger) async {
     if (_running) {
-      _log.add('drain ${trigger.name} skipped: another drain is running');
+      _pending = trigger;
+      _log.add(
+        'drain ${trigger.name} remembered: another drain is running and '
+        'will go round again',
+      );
       return DrainResult(
         stop: DrainStop.alreadyRunning,
         accepted: 0,
@@ -58,15 +86,48 @@ final class Drainer {
     }
     _running = true;
     try {
-      return await _pass(trigger);
+      var result = await _pass(trigger);
+      var next = _pending;
+      while (next != null && result.stop == DrainStop.finished) {
+        _pending = null;
+        final again = await _pass(next);
+        result = DrainResult(
+          stop: again.stop,
+          accepted: result.accepted + again.accepted,
+          refused: result.refused + again.refused,
+          retryLater: result.retryLater + again.retryLater,
+          remaining: again.remaining,
+        );
+        next = _pending;
+      }
+      return result;
     } finally {
+      _pending = null;
       _running = false;
     }
   }
 
   Future<DrainResult> _pass(DrainTrigger trigger) async {
+    final endpoint = _endpoint();
+    if (endpoint != EndpointStatus.ready) {
+      final remaining = (await _outbox.all()).length;
+      _log.add(
+        'drain ${trigger.name} not run: the endpoint is ${endpoint.name} '
+        'remaining=$remaining',
+      );
+      return DrainResult(
+        stop: DrainStop.notConfigured,
+        accepted: 0,
+        refused: 0,
+        retryLater: 0,
+        remaining: remaining,
+      );
+    }
     final started = _clock();
-    final snapshot = await _outbox.all();
+    final snapshot = Outbox.drainOrder(
+      await _outbox.all(),
+      nowMs: started.millisecondsSinceEpoch,
+    );
     final present = <String>{for (final entry in snapshot) entry.key};
     var accepted = 0;
     var refused = 0;
@@ -89,12 +150,13 @@ final class Drainer {
           await _outbox.remove(entry.key);
           present.remove(entry.key);
           _log.add('dropped ${entry.key}: its report was refused');
+          _onChange();
           continue;
         }
       }
       final now = _clock();
       if (trigger == DrainTrigger.background &&
-          entry.nextAttemptAtMs > now.millisecondsSinceEpoch) {
+          entry.isWaitingOut(now.millisecondsSinceEpoch)) {
         continue;
       }
       if (now.difference(started).inSeconds >=
@@ -103,77 +165,105 @@ final class Drainer {
         stop = DrainStop.budget;
         break;
       }
+      if (entry.automatic && !await _mayStillSendAutomatic(entry)) {
+        present.remove(entry.key);
+        continue;
+      }
 
-      final outcome = await _transport.post(
-        path: entry.path,
-        body: entry.body,
-        idempotencyKey: entry.key,
-      );
-
-      switch (outcome) {
-        case Accepted(:final reportId):
-          if (entry.isNote) {
-            await _receipts.upsert(
-              Receipt(
-                key: entry.key,
-                state: ReceiptState.checking,
-                createdAtMs: entry.createdAtMs,
-                reportId: reportId,
-                title: entry.title,
-              ),
-            );
-          }
+      final body = await _outbox.claim(entry.key);
+      if (body == null) {
+        present.remove(entry.key);
+        if (await _outbox.exists(entry.key) &&
+            await _outbox.readBody(entry.key) == null) {
           await _outbox.remove(entry.key);
-          present.remove(entry.key);
-          accepted++;
-          consecutiveFailures = 0;
-        case Refused(:final status, :final reason):
-          _log.add('refused ${entry.key} with $status "$reason"');
-          if (entry.isNote) {
-            await _receipts.upsert(
-              Receipt(
-                key: entry.key,
-                state: ReceiptState.refused,
-                createdAtMs: entry.createdAtMs,
-                title: entry.title,
-              ),
-            );
-            for (final child in snapshot) {
-              if (child.parentKey == entry.key && present.contains(child.key)) {
-                await _outbox.remove(child.key);
-                present.remove(child.key);
+          _log.add('dropped ${entry.key}: it has no body to send');
+          _onChange();
+        } else {
+          _log.add('skipped ${entry.key}: it was withdrawn');
+        }
+        continue;
+      }
+
+      try {
+        final outcome = await _transport.post(
+          path: entry.path,
+          body: body,
+          idempotencyKey: entry.key,
+        );
+        switch (outcome) {
+          case Accepted(:final reportId):
+            if (entry.isNote) {
+              await _receipts.upsert(
+                Receipt(
+                  key: entry.key,
+                  state: ReceiptState.checking,
+                  createdAtMs: entry.createdAtMs,
+                  reportId: reportId,
+                  title: entry.title,
+                ),
+              );
+            }
+            await _outbox.remove(entry.key);
+            present.remove(entry.key);
+            accepted++;
+            consecutiveFailures = 0;
+          case Refused(:final status, :final reason):
+            _log.add('refused ${entry.key} with $status "$reason"');
+            if (entry.isNote) {
+              await _receipts.upsert(
+                Receipt(
+                  key: entry.key,
+                  state: ReceiptState.refused,
+                  createdAtMs: entry.createdAtMs,
+                  title: entry.title,
+                  note: _noteOf(body),
+                  refusal: truncateCodePoints(
+                    reason,
+                    Protocol.refusalStoredReasonMaxLength,
+                  ),
+                ),
+              );
+              for (final child in snapshot) {
+                if (child.parentKey == entry.key &&
+                    present.contains(child.key)) {
+                  await _outbox.remove(child.key);
+                  present.remove(child.key);
+                }
               }
             }
-          }
-          await _outbox.remove(entry.key);
-          present.remove(entry.key);
-          refused++;
-          consecutiveFailures = 0;
-        case NotYet(reason: NotYetReason.offline):
-          await _outbox.put(entry.afterOffline());
-          retryLater++;
-          stop = DrainStop.offline;
-        case NotYet(:final reason, :final retryAfterSeconds):
-          final attemptsAfter = entry.attempts + 1;
-          var wait = backoffFor(attemptsAfter);
-          if (retryAfterSeconds != null &&
-              Duration(seconds: retryAfterSeconds) > wait) {
-            wait = Duration(seconds: retryAfterSeconds);
-          }
-          await _outbox.put(
-            entry.afterFailure(
-              nextAttemptAtMs:
-                  _clock().millisecondsSinceEpoch + wait.inMilliseconds,
-              outcome: reason.name,
-            ),
-          );
-          retryLater++;
-          consecutiveFailures++;
-          if (consecutiveFailures >=
-              Protocol.retryStopAfterConsecutiveFailures) {
-            stop = DrainStop.noSignal;
-          }
+            await _outbox.remove(entry.key);
+            present.remove(entry.key);
+            refused++;
+            consecutiveFailures = 0;
+          case NotYet(reason: NotYetReason.offline):
+            await _outbox.update(entry.afterOffline());
+            retryLater++;
+            stop = DrainStop.offline;
+          case NotYet(:final reason, :final retryAfterSeconds):
+            final attemptsAfter = entry.attempts + 1;
+            var wait = backoffFor(attemptsAfter);
+            if (retryAfterSeconds != null &&
+                Duration(seconds: retryAfterSeconds) > wait) {
+              wait = Duration(seconds: retryAfterSeconds);
+            }
+            await _outbox.update(
+              entry.afterFailure(
+                nextAttemptAtMs:
+                    _clock().millisecondsSinceEpoch + wait.inMilliseconds,
+                outcome: reason.name,
+              ),
+            );
+            retryLater++;
+            consecutiveFailures++;
+            if (consecutiveFailures >=
+                Protocol.retryStopAfterConsecutiveFailures) {
+              stop = DrainStop.noSignal;
+            }
+        }
+      } finally {
+        _outbox.release(entry.key);
       }
+      _onChange();
       if (stop != DrainStop.finished) {
         break;
       }
@@ -191,5 +281,38 @@ final class Drainer {
       retryLater: retryLater,
       remaining: remaining,
     );
+  }
+
+  Future<bool> _mayStillSendAutomatic(OutboxEntry entry) async {
+    final CrashChoice choice;
+    try {
+      choice = await _consent.read();
+    } on Object catch (error) {
+      _log.add(
+        'automatic report ${entry.key} held back: the crash choice could not '
+        'be read (${error.runtimeType})',
+      );
+      return false;
+    }
+    if (choice == CrashChoice.always) {
+      return true;
+    }
+    await _outbox.removeUnclaimed(entry.key);
+    _log.add(
+      'automatic report ${entry.key} dropped: crash choice is ${choice.name}',
+    );
+    _onChange();
+    return false;
+  }
+
+  String? _noteOf(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      return decoded is Map<String, Object?>
+          ? readString(decoded, 'note')
+          : null;
+    } on FormatException {
+      return null;
+    }
   }
 }

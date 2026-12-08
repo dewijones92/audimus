@@ -21,7 +21,7 @@ export const reportKindValues = ["feedback", "crash", "diagnostics"] as const;
  * What sort of report it is.
  *
  * - `feedback`: A note the person wrote.
- * - `crash`: A report about an error that stopped the app.
+ * - `crash`: A report about an error that stopped the app. It is never posted as a public issue.
  * - `diagnostics`: A report that carries diagnostics.
  */
 export type ReportKind = (typeof reportKindValues)[number];
@@ -56,7 +56,7 @@ export type AttachmentKind = (typeof attachmentKindValues)[number];
 /**
  * Every value of `ReceiptStatus`.
  */
-export const receiptStatusValues = ["queued", "held", "live", "shipped", "unknown"] as const;
+export const receiptStatusValues = ["queued", "held", "live", "shipped", "closed", "unknown"] as const;
 /**
  * How a stored report is getting on, as the server tells it. An unrecognised value is read as unknown.
  *
@@ -64,7 +64,8 @@ export const receiptStatusValues = ["queued", "held", "live", "shipped", "unknow
  * - `held`: The server has the report and is holding it back for now. A client shows it as still being checked.
  * - `live`: The report is public as an issue, and the reply has its address.
  * - `shipped`: The change it led to has been released, and the reply names the version.
- * - `unknown`: The server does not say, and what an unrecognised value is read as. A client shows it as still being checked.
+ * - `closed`: The report was looked at and closed without a change. A client shows it as closed and stops asking about it.
+ * - `unknown`: The server does not say, and what an unrecognised value is read as. A client keeps whatever it last showed for the report.
  */
 export type ReceiptStatus = (typeof receiptStatusValues)[number];
 
@@ -89,7 +90,7 @@ export interface Report {
    */
   platform: ReportPlatform;
   /**
-   * What sort of report this is.
+   * What sort of report this is. A server never posts a report of kind crash as a public issue.
    */
   kind: ReportKind;
   /**
@@ -117,7 +118,11 @@ export interface Report {
    */
   installId?: string;
   /**
-   * True when the person did not write this report, so it is an error report sent after they agreed.
+   * The client kit that sent the report, as its name and version, such as audimus-dart/0.2.0. It tells a server which kit a report came from and is never shown publicly.
+   */
+  clientVersion?: string;
+  /**
+   * True when the person did not write this report, so it is an error report sent after they agreed. A server never posts an automatic report as a public issue.
    */
   automatic?: boolean;
   /**
@@ -125,7 +130,7 @@ export interface Report {
    */
   entryPoint?: EntryPoint;
   /**
-   * The person's own words. Posted publicly unless keepPrivate is honoured.
+   * The person's own words. They are posted publicly, unless the report is automatic, is of kind crash or asks to be kept private.
    */
   note?: string;
   /**
@@ -145,7 +150,7 @@ export interface Report {
    */
   stackTrace?: string;
   /**
-   * A request to keep this one off GitHub. Only honoured for a device the server itself trusts, never because the client says so.
+   * A request to keep this report off GitHub. A server never posts a report as a public issue when this is true. When it does not trust the device it holds the report instead of ignoring the request, so a request is never turned into a public post. A client sets it true for every automatic report.
    */
   keepPrivate?: boolean;
   /**
@@ -219,7 +224,7 @@ export interface ScreenshotPart {
    */
   mimeType: string;
   /**
-   * The image bytes, base64 encoded.
+   * The image bytes, base64 encoded. The decoded image may be at most the screenshot byte limit in the protocol constants.
    */
   base64: string;
   /**
@@ -337,6 +342,78 @@ export interface StatusReply {
 }
 
 /**
+ * One report a client asks about in a batch.
+ */
+export interface StatusBatchQuery {
+  /**
+   * The id the server gave when it accepted the report.
+   */
+  id: string;
+  /**
+   * Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+   */
+  [extra: string]: unknown;
+}
+
+/**
+ * A client's question about several reports at once.
+ */
+export interface StatusBatchRequest {
+  /**
+   * The reports to ask about, at most the number this field allows.
+   */
+  reports: StatusBatchQuery[];
+  /**
+   * Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+   */
+  [extra: string]: unknown;
+}
+
+/**
+ * How one report is getting on, inside a batch reply.
+ */
+export interface StatusBatchEntry {
+  /**
+   * The id of the report this entry is about.
+   */
+  id: string;
+  /**
+   * How the report is getting on.
+   */
+  status: ReceiptStatus;
+  /**
+   * The address of the public issue, once there is one.
+   */
+  issueUrl?: string;
+  /**
+   * The number of the public issue on GitHub.
+   */
+  issueNumber?: number;
+  /**
+   * A version number, with or without a leading v.
+   */
+  shippedIn?: string;
+  /**
+   * Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+   */
+  [extra: string]: unknown;
+}
+
+/**
+ * The server's answer to a batch question. A report the server does not know yet is left out, and the client asks again later.
+ */
+export interface StatusBatchReply {
+  /**
+   * One entry for each report the server knows.
+   */
+  statuses: StatusBatchEntry[];
+  /**
+   * Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+   */
+  [extra: string]: unknown;
+}
+
+/**
  * The limits and patterns the report schema sets.
  */
 export const schemaLimits = {
@@ -368,6 +445,10 @@ export const schemaLimits = {
    * The most characters `installId` may have in a `Report`.
    */
   reportInstallIdMaxLength: 64,
+  /**
+   * The most characters `clientVersion` may have in a `Report`.
+   */
+  reportClientVersionMaxLength: 64,
   /**
    * The pattern `reportedAt` must match in a `Report`.
    */
@@ -428,4 +509,21 @@ export const schemaLimits = {
    * The fewest characters `id` may have in a `AcceptedReply`.
    */
   acceptedReplyIdMinLength: 1,
+  /**
+   * The fewest characters `id` may have in a `StatusBatchQuery`.
+   */
+  statusBatchQueryIdMinLength: 1,
+  /**
+   * The most items `reports` may hold in a `StatusBatchRequest`.
+   */
+  statusBatchRequestReportsMaxItems: 50,
+  /**
+   * The fewest characters `id` may have in a `StatusBatchEntry`.
+   */
+  statusBatchEntryIdMinLength: 1,
 } as const;
+
+/**
+ * The fields of a report that can reach the public issue, taken from the x-public marking in the report schema.
+ */
+export const reportPublicFields = ["app", "appVersion", "platform", "note", "item"] as const;

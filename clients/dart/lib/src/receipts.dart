@@ -9,7 +9,7 @@ import 'store.dart';
 import 'support_link.dart';
 import 'text.dart';
 
-enum ReceiptState { waiting, checking, live, shipped, refused }
+enum ReceiptState { waiting, checking, live, shipped, closed, refused }
 
 String? _usableIssueUrl(String? url) => usableSupportUrl(url)?.toString();
 
@@ -23,6 +23,8 @@ final class Receipt {
     this.issueUrl,
     this.issueNumber,
     this.shippedIn,
+    this.note,
+    this.refusal,
   });
 
   factory Receipt.fromJson(Map<String, Object?> json) {
@@ -42,6 +44,8 @@ final class Receipt {
       issueUrl: _usableIssueUrl(readString(json, 'issueUrl')),
       issueNumber: readInt(json, 'issueNumber'),
       shippedIn: readString(json, 'shippedIn'),
+      note: readString(json, 'note'),
+      refusal: readString(json, 'refusal'),
     );
   }
 
@@ -53,36 +57,46 @@ final class Receipt {
   final String? issueUrl;
   final int? issueNumber;
   final String? shippedIn;
+  final String? note;
+  final String? refusal;
 
   bool get isOpen =>
       state == ReceiptState.checking || state == ReceiptState.live;
 
-  Receipt withState(ReceiptState next) => Receipt(
-    key: key,
-    state: next,
-    createdAtMs: createdAtMs,
-    reportId: reportId,
-    title: title,
-    issueUrl: issueUrl,
-    issueNumber: issueNumber,
-    shippedIn: shippedIn,
-  );
+  Receipt withState(ReceiptState next) => _copy(state: next);
 
-  Receipt withStatus(StatusReply reply) => Receipt(
-    key: key,
-    state: switch (reply.status) {
-      ReceiptStatus.queued ||
-      ReceiptStatus.held ||
-      ReceiptStatus.unknown => ReceiptState.checking,
+  Receipt withStatus(StatusReply reply) {
+    final next = switch (reply.status) {
+      ReceiptStatus.queued || ReceiptStatus.held => ReceiptState.checking,
       ReceiptStatus.live => ReceiptState.live,
       ReceiptStatus.shipped => ReceiptState.shipped,
-    },
+      ReceiptStatus.closed => ReceiptState.closed,
+      ReceiptStatus.unknown => state,
+    };
+    return _copy(
+      state: next,
+      issueUrl: _usableIssueUrl(reply.issueUrl) ?? issueUrl,
+      issueNumber: reply.issueNumber ?? issueNumber,
+      shippedIn: reply.shippedIn ?? shippedIn,
+    );
+  }
+
+  Receipt _copy({
+    ReceiptState? state,
+    String? issueUrl,
+    int? issueNumber,
+    String? shippedIn,
+  }) => Receipt(
+    key: key,
+    state: state ?? this.state,
     createdAtMs: createdAtMs,
     reportId: reportId,
     title: title,
-    issueUrl: _usableIssueUrl(reply.issueUrl) ?? issueUrl,
-    issueNumber: reply.issueNumber ?? issueNumber,
-    shippedIn: reply.shippedIn ?? shippedIn,
+    issueUrl: issueUrl ?? this.issueUrl,
+    issueNumber: issueNumber ?? this.issueNumber,
+    shippedIn: shippedIn ?? this.shippedIn,
+    note: note,
+    refusal: refusal,
   );
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -94,6 +108,8 @@ final class Receipt {
     if (issueUrl case final value?) 'issueUrl': value,
     if (issueNumber case final value?) 'issueNumber': value,
     if (shippedIn case final value?) 'shippedIn': value,
+    if (note case final value?) 'note': value,
+    if (refusal case final value?) 'refusal': value,
   };
 }
 
@@ -126,6 +142,8 @@ String receiptLine(AudimusStrings strings, Receipt receipt) {
         return strings.receiptLive;
       }
       return strings.receiptShipped(version: normaliseVersion(version));
+    case ReceiptState.closed:
+      return strings.receiptClosed;
     case ReceiptState.refused:
       return strings.receiptRefused;
   }
@@ -138,49 +156,57 @@ final class ReceiptBook {
   final LogBuffer _log;
   final AsyncMutex _mutex = AsyncMutex();
 
-  Future<List<Receipt>> load() => _mutex.run(_read);
+  static String storeKey(String key) => '${Protocol.storageReceiptPrefix}$key';
 
-  Future<Receipt?> find(String key) async {
-    for (final receipt in await load()) {
-      if (receipt.key == key) {
-        return receipt;
-      }
-    }
-    return null;
-  }
+  Future<List<Receipt>> load() => _mutex.run(_readAll);
+
+  Future<Receipt?> find(String key) => _mutex.run(
+    () async => _decode(storeKey(key), await _store.read(storeKey(key))),
+  );
 
   Future<void> upsert(Receipt receipt) => _mutex.run(() async {
-    final kept = [
-      for (final existing in await _read())
-        if (existing.key != receipt.key) existing,
-      receipt,
-    ]..sort(newestReceiptFirst);
-    final trimmed = kept.take(Protocol.storageReceiptsKeep).toList();
-    await _store.write(
-      Protocol.storageReceipts,
-      jsonEncode([for (final entry in trimmed) entry.toJson()]),
-    );
+    await _store.write(storeKey(receipt.key), jsonEncode(receipt.toJson()));
+    final keys = await _store.keysWithPrefix(Protocol.storageReceiptPrefix);
+    if (keys.length > Protocol.storageReceiptsKeep) {
+      final newestFirst = await _readAll();
+      for (final extra in newestFirst.skip(Protocol.storageReceiptsKeep)) {
+        await _store.delete(storeKey(extra.key));
+      }
+    }
   });
 
-  Future<List<Receipt>> _read() async {
-    final raw = await _store.read(Protocol.storageReceipts);
+  Future<void> remove(String key) =>
+      _mutex.run(() => _store.delete(storeKey(key)));
+
+  Future<List<Receipt>> _readAll() async {
+    final receipts = <Receipt>[];
+    for (final key in await _store.keysWithPrefix(
+      Protocol.storageReceiptPrefix,
+    )) {
+      final receipt = _decode(key, await _store.read(key));
+      if (receipt != null) {
+        receipts.add(receipt);
+      }
+    }
+    return receipts..sort(newestReceiptFirst);
+  }
+
+  Receipt? _decode(String storeKey, String? raw) {
     if (raw == null) {
-      return <Receipt>[];
+      return null;
     }
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! List<Object?>) {
-        throw FormatException('Receipts are not a list.', raw);
+      if (decoded is! Map<String, Object?>) {
+        throw FormatException('Receipt is not an object.', raw);
       }
-      return [
-        for (final item in decoded)
-          if (item is Map<String, Object?>) Receipt.fromJson(item),
-      ];
+      return Receipt.fromJson(decoded);
     } on Object catch (error) {
       _log.add(
-        'receipts are unreadable and were ignored: ${error.runtimeType}',
+        'receipt $storeKey is unreadable and was ignored: '
+        '${error.runtimeType}',
       );
-      return <Receipt>[];
+      return null;
     }
   }
 }

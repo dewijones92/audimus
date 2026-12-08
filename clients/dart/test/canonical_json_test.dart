@@ -51,7 +51,42 @@ void main() {
 
     test('refuses a value that is not JSON', () {
       expect(() => canonicalJson(Object()), throwsArgumentError);
-      expect(() => canonicalJson(1.5), throwsArgumentError);
+    });
+
+    test('refuses NaN, infinity and integers beyond the safe range', () {
+      expect(() => canonicalJson(double.nan), throwsArgumentError);
+      expect(() => canonicalJson(double.infinity), throwsArgumentError);
+      expect(() => canonicalJson(double.negativeInfinity), throwsArgumentError);
+      expect(() => canonicalJson(9007199254740992), throwsArgumentError);
+      expect(() => canonicalJson(-9007199254740992), throwsArgumentError);
+    });
+
+    test('refuses a map whose keys are not strings', () {
+      expect(
+        () => canonicalJson(<Object?, Object?>{1: 'a'}),
+        throwsArgumentError,
+      );
+    });
+
+    test('accepts maps that are not typed to string keys', () {
+      expect(
+        canonicalJson(<Object?, Object?>{'b': 1, 'a': 2}),
+        '{"a":2,"b":1}',
+      );
+      expect(canonicalJson(<String, int>{'b': 1, 'a': 2}), '{"a":2,"b":1}');
+    });
+
+    test('writes doubles the way the reference does', () {
+      expect(canonicalJson(0.82), '0.82');
+      expect(canonicalJson(100.0), '100');
+      expect(canonicalJson(-0.0), '0');
+      expect(canonicalJson(1e21), '1e+21');
+      expect(canonicalJson(1e20), '100000000000000000000');
+      expect(canonicalJson(1.5e300), '1.5e+300');
+      expect(canonicalJson(0.000001), '0.000001');
+      expect(canonicalJson(1e-7), '1e-7');
+      expect(canonicalJson(-2.5e-9), '-2.5e-9');
+      expect(canonicalJson(123.456), '123.456');
     });
 
     test('is stable however the map was built', () {
