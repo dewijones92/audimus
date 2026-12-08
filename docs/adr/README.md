@@ -11,7 +11,7 @@ same change as the code (see `CLAUDE.md`).
 | 3 | [Headless clients with injected storage and transport](0003-headless-clients-with-injected-storage-and-transport.md) | Accepted |
 | 4 | [The outbox: disk first, delete on a confirmed receipt, no attempt cap](0004-outbox-disk-first-newest-first-no-attempt-cap.md) | Accepted |
 | 5 | [Only a JSON refusal from our own server is final](0005-only-a-json-refusal-is-final.md) | Accepted |
-| 6 | [Every note is public, with a keep-on-my-Pi option on trusted devices](0006-every-note-is-public-with-an-optional-private-route.md) | Accepted |
+| 6 | [Every note is public, with a keep-private option on trusted devices](0006-every-note-is-public-with-an-optional-private-route.md) | Accepted |
 | 7 | [Crash reports are sent automatically only after an ask-once choice](0007-crash-reports-are-sent-only-after-an-ask-once-choice.md) | Accepted |
 | 8 | ["Post with my own GitHub account" and the issue template](0008-post-with-my-own-github-account-and-the-issue-template.md) | Accepted |
 | 9 | [Tick boxes and the item chip](0009-tick-boxes-and-the-item-chip.md) | Accepted |

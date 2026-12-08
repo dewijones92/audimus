@@ -33,7 +33,7 @@ REQUIRED_PLACEHOLDERS = {
 REQUIRED_PHRASES = {
     ("strings", "sheet", "publicNotice"): ("public issue",),
     ("strings", "sheet", "githubLink"): ("Post with my own GitHub account",),
-    ("strings", "sheet", "keepOnPi"): ("Keep this one on my Pi",),
+    ("strings", "sheet", "keepPrivate"): ("Keep this one private",),
     ("strings", "receipt", "checking"): ("Having a quick check first",),
     ("strings", "askOnce", "question"): ("Send crash reports automatically",),
     ("strings", "support", "label"): ("Support",),

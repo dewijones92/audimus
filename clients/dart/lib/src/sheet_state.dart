@@ -13,7 +13,7 @@ final class SheetState {
     required this.email,
     required this.includeDiagnostics,
     required this.includeScreenshot,
-    required this.keepOnPi,
+    required this.keepPrivateTicked,
     required this.item,
     required this.crash,
   });
@@ -46,7 +46,7 @@ final class SheetState {
       email: '',
       includeDiagnostics: rememberedDiagnostics,
       includeScreenshot: false,
-      keepOnPi: config.trustedDevice,
+      keepPrivateTicked: config.trustedDevice,
       item: item,
       crash: crash,
     );
@@ -58,7 +58,7 @@ final class SheetState {
   final String email;
   final bool includeDiagnostics;
   final bool includeScreenshot;
-  final bool keepOnPi;
+  final bool keepPrivateTicked;
   final ReportItem? item;
   final CrashInfo? crash;
 
@@ -69,9 +69,9 @@ final class SheetState {
           ? strings.sheetTitle(app: config.appName)
           : strings.crashTitle(app: config.appName);
 
-  bool get keepOnPiVisible => config.trustedDevice;
+  bool get keepPrivateVisible => config.trustedDevice;
 
-  bool get keepPrivate => config.trustedDevice && keepOnPi;
+  bool get keepPrivate => config.trustedDevice && keepPrivateTicked;
 
   bool get publicNoticeRequired => !keepPrivate;
 
@@ -113,8 +113,8 @@ final class SheetState {
 
   SheetState withScreenshot(bool value) => _copy(includeScreenshot: value);
 
-  SheetState withKeepOnPi(bool value) =>
-      config.trustedDevice ? _copy(keepOnPi: value) : this;
+  SheetState withKeepPrivate(bool value) =>
+      config.trustedDevice ? _copy(keepPrivateTicked: value) : this;
 
   SheetState removeItem() => _copy(clearItem: true);
 
@@ -125,7 +125,7 @@ final class SheetState {
     String? email,
     bool? includeDiagnostics,
     bool? includeScreenshot,
-    bool? keepOnPi,
+    bool? keepPrivateTicked,
     ReportItem? item,
     bool clearItem = false,
   }) => SheetState._(
@@ -135,7 +135,7 @@ final class SheetState {
     email: email ?? this.email,
     includeDiagnostics: includeDiagnostics ?? this.includeDiagnostics,
     includeScreenshot: includeScreenshot ?? this.includeScreenshot,
-    keepOnPi: keepOnPi ?? this.keepOnPi,
+    keepPrivateTicked: keepPrivateTicked ?? this.keepPrivateTicked,
     item: clearItem ? null : (item ?? this.item),
     crash: crash,
   );

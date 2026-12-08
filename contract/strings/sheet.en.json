@@ -23,7 +23,7 @@
       "tickScreenshot": "📷 Attach a screenshot",
       "attachmentsPrivate": "🔒 Diagnostics and screenshots stay private. They are never put in the public issue.",
       "githubLink": "🐙 Post with my own GitHub account",
-      "keepOnPi": "🏠 Keep this one on my Pi",
+      "keepPrivate": "🔒 Keep this one private",
       "send": "📤 Send",
       "cancel": "↩️ Not now",
       "noteTooLong": "⚠️ That's a little long. Please keep it under {max} characters.",

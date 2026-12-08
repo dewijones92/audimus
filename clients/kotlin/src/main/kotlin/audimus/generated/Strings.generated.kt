@@ -14,7 +14,7 @@ interface AudimusStrings {
     val sheetTickScreenshot: String
     val sheetAttachmentsPrivate: String
     val sheetGithubLink: String
-    val sheetKeepOnPi: String
+    val sheetKeepPrivate: String
     val sheetSend: String
     val sheetCancel: String
     fun sheetNoteTooLong(max: Int): String
@@ -69,7 +69,7 @@ object AudimusStringsEn : AudimusStrings {
     override val sheetTickScreenshot: String = "📷 Attach a screenshot"
     override val sheetAttachmentsPrivate: String = "🔒 Diagnostics and screenshots stay private. They are never put in the public issue."
     override val sheetGithubLink: String = "🐙 Post with my own GitHub account"
-    override val sheetKeepOnPi: String = "🏠 Keep this one on my Pi"
+    override val sheetKeepPrivate: String = "🔒 Keep this one private"
     override val sheetSend: String = "📤 Send"
     override val sheetCancel: String = "↩️ Not now"
     override fun sheetNoteTooLong(max: Int): String = "⚠️ That's a little long. Please keep it under ${max} characters."

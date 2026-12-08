@@ -27,9 +27,10 @@ questions, so your app must do these:
 - **Say that notes are public.** A note becomes a public GitHub issue. Whenever
   `SheetState.publicNoticeRequired` is true, show `client.strings.sheetPublicNotice`
   on the sheet before the person can send.
-- **Show the keep-private tick.** Whenever `SheetState.keepOnPiVisible` is true,
-  show a tick labelled `client.strings.sheetKeepOnPi` and pass its result to
-  `withKeepOnPi`. It starts on for a trusted device, and while it is on the
+- **Show the keep-private tick.** Whenever `SheetState.keepPrivateVisible` is true,
+  show a tick labelled `client.strings.sheetKeepPrivate`, bound to
+  `SheetState.keepPrivateTicked`, and pass its result to `withKeepPrivate`.
+  It starts on for a trusted device, and while it is on the
   public notice is not required, so the person must be able to see it and turn
   it off.
 - **Ask before sending crash reports automatically.** Call

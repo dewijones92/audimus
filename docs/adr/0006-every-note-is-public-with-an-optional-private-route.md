@@ -1,4 +1,4 @@
-# 6. Every note is public, with a keep-on-my-Pi option on trusted devices
+# 6. Every note is public, with a keep-private option on trusted devices
 
 - Status: Accepted
 - Date: 2026-12-04
@@ -12,7 +12,7 @@ the point of a community-minded kit. Some notes still should not be public.
 
 - Dewi decided on 2026-12-04 that every note is public, with no private route
   for ordinary users. The sheet says so in plain words before anyone sends.
-- A "Keep this one on my Pi" tick exists only on a trusted device. It is visible
+- A "Keep this one private" tick exists only on a trusted device. It is visible
   and ticked by default only when the app's configuration says the device is
   trusted. Dewi accepted this on 2026-12-04 ("Yeah, all sounds good").
 - The email is optional, validated, and never put in the public issue.

@@ -87,25 +87,25 @@ void main() {
     });
   });
 
-  group('keeping a note on the Pi', () {
+  group('keeping a note private', () {
     test('is hidden and ignored on a device that is not trusted', () {
-      final state = SheetState.open(plain).withKeepOnPi(true);
-      expect(state.keepOnPiVisible, isFalse);
-      expect(state.keepOnPi, isFalse);
+      final state = SheetState.open(plain).withKeepPrivate(true);
+      expect(state.keepPrivateVisible, isFalse);
+      expect(state.keepPrivateTicked, isFalse);
       expect(state.keepPrivate, isFalse);
       expect(state.publicNoticeRequired, isTrue);
     });
 
     test('is shown and ticked by default on a trusted device', () {
       final state = SheetState.open(trusted);
-      expect(state.keepOnPiVisible, isTrue);
-      expect(state.keepOnPi, isTrue);
+      expect(state.keepPrivateVisible, isTrue);
+      expect(state.keepPrivateTicked, isTrue);
       expect(state.keepPrivate, isTrue);
       expect(state.publicNoticeRequired, isFalse);
     });
 
     test('can be unticked, which makes the note public again', () {
-      final state = SheetState.open(trusted).withKeepOnPi(false);
+      final state = SheetState.open(trusted).withKeepPrivate(false);
       expect(state.keepPrivate, isFalse);
       expect(state.publicNoticeRequired, isTrue);
     });
@@ -153,7 +153,7 @@ void main() {
       expect(SheetState.open(plain).githubUrl(), isNull);
     });
 
-    test('is hidden for a note kept on the Pi', () {
+    test('is hidden for a note kept private', () {
       final state = SheetState.open(trusted).withNote('private thought');
       expect(state.githubLinkVisible, isFalse);
       expect(state.githubUrl(), isNull);

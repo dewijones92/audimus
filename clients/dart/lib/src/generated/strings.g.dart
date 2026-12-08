@@ -14,7 +14,7 @@ abstract interface class AudimusStrings {
   String get sheetTickScreenshot;
   String get sheetAttachmentsPrivate;
   String get sheetGithubLink;
-  String get sheetKeepOnPi;
+  String get sheetKeepPrivate;
   String get sheetSend;
   String get sheetCancel;
   String sheetNoteTooLong({required int max});
@@ -98,7 +98,7 @@ final class AudimusStringsEn implements AudimusStrings {
   String get sheetGithubLink => '🐙 Post with my own GitHub account';
 
   @override
-  String get sheetKeepOnPi => '🏠 Keep this one on my Pi';
+  String get sheetKeepPrivate => '🔒 Keep this one private';
 
   @override
   String get sheetSend => '📤 Send';

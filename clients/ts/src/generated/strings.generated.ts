@@ -12,7 +12,7 @@ export interface AudimusStrings {
   readonly sheetTickScreenshot: string;
   readonly sheetAttachmentsPrivate: string;
   readonly sheetGithubLink: string;
-  readonly sheetKeepOnPi: string;
+  readonly sheetKeepPrivate: string;
   readonly sheetSend: string;
   readonly sheetCancel: string;
   sheetNoteTooLong(values: { max: number }): string;
@@ -67,7 +67,7 @@ export const audimusStringsEn: AudimusStrings = {
   sheetTickScreenshot: "📷 Attach a screenshot",
   sheetAttachmentsPrivate: "🔒 Diagnostics and screenshots stay private. They are never put in the public issue.",
   sheetGithubLink: "🐙 Post with my own GitHub account",
-  sheetKeepOnPi: "🏠 Keep this one on my Pi",
+  sheetKeepPrivate: "🔒 Keep this one private",
   sheetSend: "📤 Send",
   sheetCancel: "↩️ Not now",
   sheetNoteTooLong: ({ max }) => `⚠️ That's a little long. Please keep it under ${max} characters.`,

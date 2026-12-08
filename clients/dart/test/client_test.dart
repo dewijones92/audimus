@@ -267,7 +267,7 @@ void main() {
         final shared = await trusted.client.submit(
           (await trusted.client.openSheet())
               .withNote('Public')
-              .withKeepOnPi(false),
+              .withKeepPrivate(false),
         );
         expect(trusted.body(shared.key)['keepPrivate'], false);
         expect(trusted.body(shared.key)['trustedDevice'], true);
