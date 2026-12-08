@@ -29,6 +29,7 @@
       "noteTooLong": "⚠️ That's a little long. Please keep it under {max} characters.",
       "saved": "✅ Saved, sending…",
       "savedOffline": "✅ Saved on this device. It will send when there's signal.",
+      "savedNotConfigured": "✅ Saved on this device. Sending isn't set up in this build.",
       "saveFailed": "⚠️ We couldn't save that. Please try again.",
       "thanks": "🙏 Thank you, this helps everyone."
     },

@@ -26,7 +26,10 @@
   },
   "endpoint": {
     "devPrefix": "http://",
-    "devHosts": "localhost,127.0.0.1"
+    "devHosts": "localhost,127.0.0.1",
+    "remainderPattern": "^([A-Za-z0-9][A-Za-z0-9.-]*)(:([0-9]{1,5}))?(/[^\\x00-\\x20\\x7f?#]*)?$",
+    "portMin": 1,
+    "portMax": 65535
   },
   "canonicalJson": {
     "maxSafeInteger": 9007199254740991,

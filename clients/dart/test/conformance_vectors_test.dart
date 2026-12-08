@@ -4,6 +4,8 @@ import 'package:test/test.dart';
 import 'support/fake_world.dart';
 import 'support/vector_support.dart';
 
+const bool _everyNumberIsADouble = identical(0, 0.0);
+
 Map<String, Object?> _file(String name) =>
     readContractJson('conformance/vectors/$name')! as Map<String, Object?>;
 
@@ -91,9 +93,17 @@ void main() {
     });
 
     for (final entry in rejected.entries) {
-      test('rejected: ${entry.key}', () {
-        expect(() => canonicalJson(entry.value), throwsArgumentError);
-      });
+      final isInteger = entry.value is int;
+      test(
+        'rejected: ${entry.key}',
+        () {
+          expect(() => canonicalJson(entry.value), throwsArgumentError);
+        },
+        skip:
+            isInteger && _everyNumberIsADouble
+                ? 'on JavaScript every whole number is a double'
+                : false,
+      );
     }
   });
 

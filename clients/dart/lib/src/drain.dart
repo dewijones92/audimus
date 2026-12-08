@@ -128,7 +128,8 @@ final class Drainer {
       await _outbox.all(),
       nowMs: started.millisecondsSinceEpoch,
     );
-    final present = <String>{for (final entry in snapshot) entry.key};
+    final inSnapshot = <String>{for (final entry in snapshot) entry.key};
+    final present = <String>{...inSnapshot};
     var accepted = 0;
     var refused = 0;
     var retryLater = 0;
@@ -150,6 +151,16 @@ final class Drainer {
           await _outbox.remove(entry.key);
           present.remove(entry.key);
           _log.add('dropped ${entry.key}: its report was refused');
+          _onChange();
+          continue;
+        }
+        if (parentReceipt == null && inSnapshot.contains(parent)) {
+          await _outbox.removeUnclaimed(entry.key);
+          present.remove(entry.key);
+          _log.add(
+            'dropped ${entry.key}: its report is no longer waiting and has '
+            'no receipt',
+          );
           _onChange();
           continue;
         }
@@ -181,6 +192,11 @@ final class Drainer {
         } else {
           _log.add('skipped ${entry.key}: it was withdrawn');
         }
+        continue;
+      }
+
+      if (entry.automatic && !await _stillConsentedAfterClaim(entry)) {
+        present.remove(entry.key);
         continue;
       }
 
@@ -284,14 +300,8 @@ final class Drainer {
   }
 
   Future<bool> _mayStillSendAutomatic(OutboxEntry entry) async {
-    final CrashChoice choice;
-    try {
-      choice = await _consent.read();
-    } on Object catch (error) {
-      _log.add(
-        'automatic report ${entry.key} held back: the crash choice could not '
-        'be read (${error.runtimeType})',
-      );
+    final choice = await _readChoice(entry);
+    if (choice == null) {
       return false;
     }
     if (choice == CrashChoice.always) {
@@ -303,6 +313,35 @@ final class Drainer {
     );
     _onChange();
     return false;
+  }
+
+  Future<bool> _stillConsentedAfterClaim(OutboxEntry entry) async {
+    final choice = await _readChoice(entry);
+    if (choice == CrashChoice.always) {
+      return true;
+    }
+    _outbox.release(entry.key);
+    if (choice != null) {
+      await _outbox.removeUnclaimed(entry.key);
+      _log.add(
+        'automatic report ${entry.key} dropped after it was claimed: crash '
+        'choice is now ${choice.name}',
+      );
+      _onChange();
+    }
+    return false;
+  }
+
+  Future<CrashChoice?> _readChoice(OutboxEntry entry) async {
+    try {
+      return await _consent.read();
+    } on Object catch (error) {
+      _log.add(
+        'automatic report ${entry.key} held back: the crash choice could not '
+        'be read (${error.runtimeType})',
+      );
+      return null;
+    }
   }
 
   String? _noteOf(String body) {

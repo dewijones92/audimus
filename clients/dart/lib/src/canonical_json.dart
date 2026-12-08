@@ -1,9 +1,11 @@
 import 'generated/protocol.g.dart';
 import 'text.dart';
 
+const bool _everyNumberIsADouble = identical(0, 0.0);
+
 String canonicalJson(Object? value) {
   final buffer = StringBuffer();
-  _write(buffer, value);
+  _write(buffer, value, Set<Object>.identity());
   return buffer.toString();
 }
 
@@ -61,7 +63,15 @@ String canonicalDouble(double value) {
   return '$sign$text';
 }
 
-void _write(StringBuffer out, Object? value) {
+void _enter(Set<Object> active, Object container) {
+  if (!active.add(container)) {
+    throw ArgumentError(
+      'Canonical JSON cannot hold a value that contains itself.',
+    );
+  }
+}
+
+void _write(StringBuffer out, Object? value, Set<Object> active) {
   switch (value) {
     case null:
       out.write('null');
@@ -70,27 +80,34 @@ void _write(StringBuffer out, Object? value) {
     case final int number:
       const limit = Protocol.canonicalJsonMaxSafeInteger;
       if (number > limit || number < -limit) {
-        throw ArgumentError.value(
-          value,
-          'value',
-          'Canonical JSON cannot hold an integer beyond the safe range.',
-        );
+        if (!_everyNumberIsADouble) {
+          throw ArgumentError.value(
+            value,
+            'value',
+            'Canonical JSON cannot hold an integer beyond the safe range.',
+          );
+        }
+        out.write(canonicalDouble(number.toDouble()));
+      } else {
+        out.write(number);
       }
-      out.write(number);
     case final double number:
       out.write(canonicalDouble(number));
     case final String text:
       _writeString(out, text);
     case final List<Object?> items:
+      _enter(active, items);
       out.write('[');
       for (var index = 0; index < items.length; index++) {
         if (index > 0) {
           out.write(',');
         }
-        _write(out, items[index]);
+        _write(out, items[index], active);
       }
       out.write(']');
+      active.remove(items);
     case final Map<Object?, Object?> entries:
+      _enter(active, entries);
       final keys = <String>[];
       for (final key in entries.keys) {
         if (key is! String) {
@@ -110,9 +127,10 @@ void _write(StringBuffer out, Object? value) {
         }
         _writeString(out, keys[index]);
         out.write(':');
-        _write(out, entries[keys[index]]);
+        _write(out, entries[keys[index]], active);
       }
       out.write('}');
+      active.remove(entries);
     default:
       throw ArgumentError.value(value, 'value', 'Not representable as JSON.');
   }

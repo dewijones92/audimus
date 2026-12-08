@@ -2,9 +2,11 @@
 
 This release changes the public API and the storage layout. While the major
 version is 0 that is allowed, and the list below says what to change in your app.
-Read it before you upgrade. None of this code has a migration that loses a note:
-a store written by 0.1.0 is moved to the new layout the first time the new client
-opens it (see "Storage"). A store that has been moved cannot be read by 0.1.0.
+Read it before you upgrade. A store written by 0.1.0 is moved to the new layout
+the first time the new client opens it, and a move that is interrupted or fails
+is tried again at the next start rather than given up on (see "Storage"). The
+move can still drop a receipt that was already unreadable, and that is the only
+thing it throws away. A store that has been moved cannot be read by 0.1.0.
 
 ### Breaking changes and how to migrate
 
@@ -18,7 +20,13 @@ opens it (see "Storage"). A store that has been moved cannot be read by 0.1.0.
   `AudimusClient.endpointStatus` return an `EndpointStatus` (`ready`,
   `notConfigured`, `insecure`, `invalid`), and `endpointStatusOf` is the same rule
   for a bare string. Add `DrainStop.notConfigured` to any exhaustive `switch` over
-  `DrainStop`.
+  `DrainStop`. After the host an endpoint may have a port from 1 to 65535 and a
+  path, but not a query string (`?`) or a fragment (`#`): the client adds its own
+  paths, so either would swallow them, and the endpoint is `invalid`. When
+  sending is not set up, `afterSubmit` returns the new
+  `sheetSavedNotConfigured` ("Saved on this device. Sending isn't set up in this
+  build.") and not `sheetSavedOffline`; add that getter if you implement
+  `AudimusStrings` yourself.
 - **`SheetState.open` needs a `reportKey`.** `AudimusClient.openSheet` mints it, so
   code that opens sheets through the client changes nothing. Code that calls
   `SheetState.open` directly (mostly tests) must pass `reportKey:`. Sending the
@@ -63,22 +71,30 @@ opens it (see "Storage"). A store that has been moved cannot be read by 0.1.0.
   throws, the request is sent uncompressed and the log says so.
 - **Canonical JSON accepts doubles.** `canonicalJson` writes a double the way
   JavaScript does (`0.82`, `100`, `1e+21`, `1e-7`) and accepts any map with string
-  keys. It rejects NaN, the infinities, integers beyond ±9007199254740991 and
-  non-string keys, with an `ArgumentError`. `submit` turns that into a
-  `SaveFailedException`, which is the only exception it throws for a value that
-  cannot be written. Bodies saved by 0.1.0 are unchanged.
+  keys. It rejects NaN, the infinities, integers beyond ±9007199254740991,
+  non-string keys and a map or list that contains itself, with an
+  `ArgumentError`. A value in the note itself that cannot be written makes
+  `submit` throw `SaveFailedException`. A value in diagnostics, or a screenshot
+  that cannot be written, does not throw: that attachment is left out and
+  `SubmitResult.skipped` lists it as `notSaved` (or `tooLarge`), and the note is
+  still saved. Bodies saved by 0.1.0 are unchanged. A whole number beyond the
+  safe range is a double on JavaScript and cannot be told from one, so
+  dart2js writes it by the double rules where the Dart VM rejects an integer of
+  that size.
 - **A crash sheet is private.** For a sheet opened with a `CrashInfo`,
   `publicNoticeRequired`, `githubLinkVisible` and `keepPrivateVisible` are all
-  false, and the report is marked `keepPrivate`. `canSend` is false until the
-  person has changed the prefilled words.
+  false, and the report is marked `keepPrivate`, on a trusted device and on one
+  that is not. `canSend` is false until the person has changed the prefilled
+  words.
 - **Automatic reports are marked `keepPrivate`.** `sendCrashAutomatically` sets
   `keepPrivate: true`, and `clientVersion`, on every automatic report. It reads
   the crash choice inside its error handling: if the read fails, it sends nothing
   and logs why.
 - **Switching the crash choice from `always` drops waiting automatic reports.**
   `setCrashChoice` deletes automatic reports still in the outbox when the choice
-  is not `always`, and a pass checks the choice again before it sends one, so a
-  report queued under `always` cannot go out after `never`.
+  is not `always`, and a pass checks the choice again before it sends one and
+  once more after it has claimed the entry, so a report queued under `always`
+  cannot go out after `never`, even if the choice changes while the pass runs.
 - **Receipt refresh has a budget.** `refreshReceipts` stops after two failures in
   a row, when offline, and when the pass budget (480 seconds) runs out. It asks
   about only the receipts that are still open, and 50 at a time in one request
@@ -97,9 +113,11 @@ opens it (see "Storage"). A store that has been moved cannot be read by 0.1.0.
 
 ### New
 
-- `withdraw(key)` takes back a waiting note.
-- `afterSubmit(submitted, drained)` chooses `sheetThanks`, `sheetSaved` or
-  `sheetSavedOffline` and gives the receipt line.
+- `withdraw(key)` takes back a waiting note. It removes the attachments first and
+  the note last, and a pass that had already listed them does not send the
+  attachments of a note withdrawn in the meantime.
+- `afterSubmit(submitted, drained)` chooses `sheetThanks`, `sheetSaved`,
+  `sheetSavedOffline` or `sheetSavedNotConfigured` and gives the receipt line.
 - `changes`, a stream that fires when the outbox or the receipts change, and
   `dispose()`.
 - `clientVersion` on every report (`audimus-dart/0.2.0`) and `audimusClientId`.
@@ -114,9 +132,26 @@ opens it (see "Storage"). A store that has been moved cannot be read by 0.1.0.
 ### Storage
 
 The first time a client opens a store written by 0.1.0 it moves every outbox
-entry and receipt to the new layout and then writes the layout marker. It can be
-interrupted and run again. An old record that cannot be read is logged and left
-where it was.
+entry and receipt to the new layout and then writes the layout marker.
+
+- An old key is deleted only after the new keys are written. If a write or delete
+  fails, for example because the disk is full, the move stops, the marker is not
+  written and the rest is tried again at the next cold start.
+- An old outbox entry that cannot be read is logged, counted and left where it
+  was. It does not stop the rest, and nothing deletes it.
+- Receipts were one list in 0.1.0. The list is deleted only after every receipt
+  in it that could be read has been written. A receipt inside the list that
+  cannot be read goes with the list, and the log says how many. A list that is
+  not JSON at all is left in place.
+- A record whose new-layout record already exists, or whose note was already
+  delivered, is not written again, so a repeated move cannot bring a delivered
+  note back or reset a receipt.
+- The old keys are checked at every cold start, not only the first. If you roll
+  back to 0.1.0 and then upgrade again, notes the old build saved in between are
+  moved at the next start. They are not visible to 0.2.0 until then, and 0.1.0
+  cannot see notes saved by 0.2.0.
+- A body in the store with no entry, left by a write that stopped halfway, is
+  removed at the same time.
 
 ### Server and contract
 
@@ -130,7 +165,8 @@ where it was.
 - New conformance vectors (`numbers.json`, `endpoint.json`) and scenarios, and the
   Dart runner understands the new ops.
 - The dev server in the GitHub repository enforces the request and unpacked size
-  limits, answers the batch route and never publishes a private report.
+  limits, answers the batch route and never publishes a private report or gives
+  it an issue URL, whatever `--status` says.
 
 ## 0.1.0
 

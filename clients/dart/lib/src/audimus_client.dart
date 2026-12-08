@@ -203,7 +203,7 @@ final class AudimusClient {
       item: cappedItem(state.item),
       exception: _exception(crash),
       stackTrace: _stackTrace(crash),
-      keepPrivate: state.keepPrivate,
+      keepPrivate: state.isPrivate,
       trustedDevice: config.trustedDevice,
     );
 
@@ -384,14 +384,13 @@ final class AudimusClient {
       log.add('withdraw $key: nothing is waiting under that key');
       return false;
     }
-    if (!await _outbox.removeUnclaimed(key)) {
+    final children = [
+      for (final entry in entries)
+        if (entry.parentKey == key) entry.key,
+    ];
+    if (!await _outbox.removeNoteWithChildren(key, children)) {
       log.add('withdraw $key: it is being sent, so it was left alone');
       return false;
-    }
-    for (final entry in entries) {
-      if (entry.parentKey == key) {
-        await _outbox.removeUnclaimed(entry.key);
-      }
     }
     log.add('withdrew $key');
     _announceChange();
@@ -429,9 +428,13 @@ final class AudimusClient {
         Protocol.retryPassBudgetSeconds;
 
     Future<void> apply(Receipt receipt, StatusReply reply) async {
-      final next = receipt.withStatus(reply);
-      await _receipts.upsert(next);
-      if (next.state != receipt.state) {
+      final next = await _receipts.updateExisting(
+        receipt.key,
+        (current) => current.withStatus(reply),
+      );
+      if (next == null) {
+        log.add('receipt ${receipt.key} was dismissed while it was refreshed');
+      } else if (next.state != receipt.state) {
         changed++;
       }
     }
@@ -555,9 +558,10 @@ final class AudimusClient {
     final String message;
     if (!stillWaiting) {
       message = strings.sheetThanks;
+    } else if (drained.stop == DrainStop.notConfigured) {
+      message = strings.sheetSavedNotConfigured;
     } else if (drained.stop == DrainStop.offline ||
-        drained.stop == DrainStop.noSignal ||
-        drained.stop == DrainStop.notConfigured) {
+        drained.stop == DrainStop.noSignal) {
       message = strings.sheetSavedOffline;
     } else {
       message = strings.sheetSaved;

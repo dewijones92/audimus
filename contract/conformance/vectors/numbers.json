@@ -17,6 +17,8 @@
     { "name": "ten to the sixteen is written in full", "input": 1e+16, "canonical": "10000000000000000" },
     { "name": "ten to the twenty is written in full", "input": 1e+20, "canonical": "100000000000000000000" },
     { "name": "digits that stop short of the point are padded with zeros", "input": 1.2345678901234568e+20, "canonical": "123456789012345680000" },
+    { "name": "two to the sixty is a double and is written in full", "input": 1.152921504606847e+18, "canonical": "1152921504606847000" },
+    { "name": "a whole double just past the safe range is written in full", "input": 9007199254740992.0, "canonical": "9007199254740992" },
     { "name": "ten to the twenty-one has an exponent", "input": 1e+21, "canonical": "1e+21" },
     { "name": "a large value with several digits has an exponent", "input": 1.5e+300, "canonical": "1.5e+300" },
     { "name": "the largest double", "input": 1.7976931348623157e+308, "canonical": "1.7976931348623157e+308" },

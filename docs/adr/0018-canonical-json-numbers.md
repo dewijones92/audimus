@@ -25,6 +25,14 @@ double differently, which would make its bytes differ.
   - Otherwise write an exponent form, such as `1e+21`, `1e-7` or `2.5e-7`.
 - NaN and the infinities cannot be written and are rejected. An integer beyond
   ±9007199254740991 is rejected, because other clients cannot hold it exactly.
+- A whole double beyond that range, such as 2^60 or `1e21`, is not an integer
+  and follows the rules above: `1152921504606847000`, `1e+21`. On the Dart VM
+  the two are different types. On JavaScript (dart2js) every number is a double,
+  so a whole number beyond the safe range cannot be told from a whole double and
+  is written by the double rules, not rejected. The vectors therefore pin the
+  double cases, and the integer rejections are skipped on that platform.
+- A map or list that contains itself is rejected with an `ArgumentError`, like
+  any other value that cannot be written, and does not overflow the stack.
 - A map key must be a string. Any map is accepted, not only
   `Map<String, Object?>`. Keys are sorted by code point.
 - A value that cannot be written makes `submit` throw `SaveFailedException`, and
@@ -32,7 +40,7 @@ double differently, which would make its bytes differ.
   kept on the exception. For an attachment it means that attachment is not saved
   and is reported in `SubmitResult.skipped`, and the note is still saved.
 - The constants (largest safe integer, 21, -6) are in `canonicalJson` in the
-  contract. `contract/conformance/vectors/numbers.json` pins 24 numbers and the
+  contract. `contract/conformance/vectors/numbers.json` pins 26 numbers and the
   five rejections, and the Python reference in `tools/gen/reference.py` agrees
   with the Dart writer on all of them.
 

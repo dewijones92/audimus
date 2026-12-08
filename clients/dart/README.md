@@ -59,9 +59,11 @@ questions, so your app must do these:
   note itself was saved. Tell the person.
 - **Say what happened after sending.** Call `drain` and then
   `afterSubmit(saved, drained)`. It gives the message to show (`sheetThanks`,
-  `sheetSaved` or `sheetSavedOffline`) and the receipt line for the note.
+  `sheetSaved`, `sheetSavedOffline` or `sheetSavedNotConfigured`) and the
+  receipt line for the note.
 - **Use an endpoint the client can send to.** The endpoint must be `https://`
-  with a host, or `http://` to `localhost` or `127.0.0.1` for development.
+  with a host, or `http://` to `localhost` or `127.0.0.1` for development. It may
+  have a port from 1 to 65535 and a path, but no query string or fragment.
   Anything else leaves every note saved and sends nothing: `drain` stops with
   `DrainStop.notConfigured`. `client.endpointStatus` says which case it is
   (`ready`, `notConfigured`, `insecure` or `invalid`), so your settings can say so.

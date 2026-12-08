@@ -40,6 +40,8 @@ abstract interface class AudimusStrings {
   String get sheetSaved;
   /// Wording for `strings.sheet.savedOffline`. In the English text it reads: "✅ Saved on this device. It will send when there's signal."
   String get sheetSavedOffline;
+  /// Wording for `strings.sheet.savedNotConfigured`. In the English text it reads: "✅ Saved on this device. Sending isn't set up in this build."
+  String get sheetSavedNotConfigured;
   /// Wording for `strings.sheet.saveFailed`. In the English text it reads: "⚠️ We couldn't save that. Please try again."
   String get sheetSaveFailed;
   /// Wording for `strings.sheet.thanks`. In the English text it reads: "🙏 Thank you, this helps everyone."
@@ -171,6 +173,9 @@ final class AudimusStringsEn implements AudimusStrings {
 
   @override
   String get sheetSavedOffline => '✅ Saved on this device. It will send when there\'s signal.';
+
+  @override
+  String get sheetSavedNotConfigured => '✅ Saved on this device. Sending isn\'t set up in this build.';
 
   @override
   String get sheetSaveFailed => '⚠️ We couldn\'t save that. Please try again.';

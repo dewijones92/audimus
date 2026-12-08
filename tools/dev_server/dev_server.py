@@ -208,7 +208,7 @@ class Handler(BaseHTTPRequestHandler):
         number = state.issue_numbers.get(identifier)
         status = state.status_for(identifier)
         issue_url = issue_number = shipped_in = None
-        if status in PUBLIC_STATUSES:
+        if status in PUBLIC_STATUSES and identifier not in state.private_ids:
             issue_url = f"https://github.com/{state.options.repo}/issues/{number}"
             issue_number = number
         if status == models.ReceiptStatus.SHIPPED:

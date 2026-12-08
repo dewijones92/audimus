@@ -73,6 +73,18 @@ object Protocol {
      */
     const val ENDPOINT_DEV_HOSTS = "localhost,127.0.0.1"
     /**
+     * What must follow the scheme of an endpoint: a host, an optional port, then an optional path with no whitespace, control character, query or fragment. Group 1 is the host and group 3 the port.
+     */
+    const val ENDPOINT_REMAINDER_PATTERN = "^([A-Za-z0-9][A-Za-z0-9.-]*)(:([0-9]{1,5}))?(/[^\\x00-\\x20\\x7f?#]*)?\$"
+    /**
+     * The lowest port an endpoint may name.
+     */
+    const val ENDPOINT_PORT_MIN = 1
+    /**
+     * The highest port an endpoint may name.
+     */
+    const val ENDPOINT_PORT_MAX = 65535
+    /**
      * The largest whole number, in either direction, that canonical JSON writes. A larger one is an error, because not every language keeps it exactly.
      */
     const val CANONICAL_JSON_MAX_SAFE_INTEGER = 9007199254740991L

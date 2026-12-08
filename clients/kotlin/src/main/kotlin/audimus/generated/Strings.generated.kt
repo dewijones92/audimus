@@ -81,6 +81,10 @@ interface AudimusStrings {
      */
     val sheetSavedOffline: String
     /**
+     * Wording for `strings.sheet.savedNotConfigured`. In the English text it reads: "✅ Saved on this device. Sending isn't set up in this build."
+     */
+    val sheetSavedNotConfigured: String
+    /**
      * Wording for `strings.sheet.saveFailed`. In the English text it reads: "⚠️ We couldn't save that. Please try again."
      */
     val sheetSaveFailed: String
@@ -241,6 +245,7 @@ object AudimusStringsEn : AudimusStrings {
     override fun sheetNoteTooLong(max: Int): String = "⚠️ That's a little long. Please keep it under ${max} characters."
     override val sheetSaved: String = "✅ Saved, sending…"
     override val sheetSavedOffline: String = "✅ Saved on this device. It will send when there's signal."
+    override val sheetSavedNotConfigured: String = "✅ Saved on this device. Sending isn't set up in this build."
     override val sheetSaveFailed: String = "⚠️ We couldn't save that. Please try again."
     override val sheetThanks: String = "🙏 Thank you, this helps everyone."
     override fun crashTitle(app: String): String = "💥 ${app} stopped unexpectedly"

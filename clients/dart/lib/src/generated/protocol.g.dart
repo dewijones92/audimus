@@ -36,6 +36,12 @@ abstract final class Protocol {
   static const String endpointDevPrefix = 'http://';
   /// The hosts, separated by commas, that may be reached over plain http for development.
   static const String endpointDevHosts = 'localhost,127.0.0.1';
+  /// What must follow the scheme of an endpoint: a host, an optional port, then an optional path with no whitespace, control character, query or fragment. Group 1 is the host and group 3 the port.
+  static const String endpointRemainderPattern = '^([A-Za-z0-9][A-Za-z0-9.-]*)(:([0-9]{1,5}))?(/[^\\x00-\\x20\\x7f?#]*)?\$';
+  /// The lowest port an endpoint may name.
+  static const int endpointPortMin = 1;
+  /// The highest port an endpoint may name.
+  static const int endpointPortMax = 65535;
   /// The largest whole number, in either direction, that canonical JSON writes. A larger one is an error, because not every language keeps it exactly.
   static const int canonicalJsonMaxSafeInteger = 9007199254740991;
   /// A number at or above ten to the power of this is written with an exponent, such as 1e+21, and a smaller one in full digits.

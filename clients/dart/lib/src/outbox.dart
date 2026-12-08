@@ -201,6 +201,20 @@ final class Outbox {
     return true;
   });
 
+  Future<bool> removeNoteWithChildren(String key, Iterable<String> childKeys) =>
+      _mutex.run(() async {
+        if (_claimed.contains(key) || !await exists(key)) {
+          return false;
+        }
+        for (final child in childKeys) {
+          if (!_claimed.contains(child)) {
+            await _delete(child);
+          }
+        }
+        await _delete(key);
+        return true;
+      });
+
   Future<int> purgeAutomatic() async {
     var removed = 0;
     for (final entry in await all()) {

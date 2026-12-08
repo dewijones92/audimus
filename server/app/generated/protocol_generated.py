@@ -32,6 +32,12 @@ PROTOCOL_LIMITS_DECOMPRESSED_MAX_BYTES = 16777216
 PROTOCOL_ENDPOINT_DEV_PREFIX = "http://"
 #: The hosts, separated by commas, that may be reached over plain http for development.
 PROTOCOL_ENDPOINT_DEV_HOSTS = "localhost,127.0.0.1"
+#: What must follow the scheme of an endpoint: a host, an optional port, then an optional path with no whitespace, control character, query or fragment. Group 1 is the host and group 3 the port.
+PROTOCOL_ENDPOINT_REMAINDER_PATTERN = "^([A-Za-z0-9][A-Za-z0-9.-]*)(:([0-9]{1,5}))?(/[^\\x00-\\x20\\x7f?#]*)?$"
+#: The lowest port an endpoint may name.
+PROTOCOL_ENDPOINT_PORT_MIN = 1
+#: The highest port an endpoint may name.
+PROTOCOL_ENDPOINT_PORT_MAX = 65535
 #: The largest whole number, in either direction, that canonical JSON writes. A larger one is an error, because not every language keeps it exactly.
 PROTOCOL_CANONICAL_JSON_MAX_SAFE_INTEGER = 9007199254740991
 #: A number at or above ten to the power of this is written with an exponent, such as 1e+21, and a smaller one in full digits.

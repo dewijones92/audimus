@@ -34,6 +34,7 @@ final Map<String, String Function()> _actual = {
   'strings.sheet.noteTooLong': () => _s.sheetNoteTooLong(max: 4000),
   'strings.sheet.saved': () => _s.sheetSaved,
   'strings.sheet.savedOffline': () => _s.sheetSavedOffline,
+  'strings.sheet.savedNotConfigured': () => _s.sheetSavedNotConfigured,
   'strings.sheet.saveFailed': () => _s.sheetSaveFailed,
   'strings.sheet.thanks': () => _s.sheetThanks,
   'strings.crash.title': () => _s.crashTitle(app: 'Demo'),

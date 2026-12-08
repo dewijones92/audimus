@@ -86,18 +86,27 @@ def endpoint_status(configured):
     value = trim_ascii(configured or "")
     if not value:
         return "notConfigured"
-    pattern = PROTOCOL["supportLink"]["remainderPattern"]
     secure = PROTOCOL["supportLink"]["prefix"]
     development = PROTOCOL["endpoint"]["devPrefix"]
     lowered = value.lower()
     if lowered.startswith(secure):
-        return "ready" if re.fullmatch(pattern, value[len(secure) :]) else "invalid"
+        return "ready" if endpoint_host(value[len(secure) :]) is not None else "invalid"
     if lowered.startswith(development):
-        match = re.fullmatch(pattern, value[len(development) :])
-        if not match:
+        host = endpoint_host(value[len(development) :])
+        if host is None:
             return "invalid"
-        return "ready" if match.group(1).lower() in PROTOCOL["endpoint"]["devHosts"].split(",") else "insecure"
+        return "ready" if host.lower() in PROTOCOL["endpoint"]["devHosts"].split(",") else "insecure"
     return "invalid"
+
+
+def endpoint_host(remainder):
+    match = re.fullmatch(PROTOCOL["endpoint"]["remainderPattern"], remainder)
+    if not match:
+        return None
+    port = match.group(3)
+    if port is not None and not PROTOCOL["endpoint"]["portMin"] <= int(port) <= PROTOCOL["endpoint"]["portMax"]:
+        return None
+    return match.group(1)
 
 
 def trim_ascii(text):

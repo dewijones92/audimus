@@ -175,6 +175,19 @@ final class ReceiptBook {
     }
   });
 
+  Future<Receipt?> updateExisting(
+    String key,
+    Receipt Function(Receipt current) change,
+  ) => _mutex.run(() async {
+    final current = _decode(storeKey(key), await _store.read(storeKey(key)));
+    if (current == null) {
+      return null;
+    }
+    final next = change(current);
+    await _store.write(storeKey(key), jsonEncode(next.toJson()));
+    return next;
+  });
+
   Future<void> remove(String key) =>
       _mutex.run(() => _store.delete(storeKey(key)));
 

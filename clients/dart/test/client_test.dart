@@ -63,6 +63,62 @@ final class _ReadFailsFor implements AudimusStore {
       _inner.keysWithPrefix(prefix);
 }
 
+final class _CrashChoiceFlips implements AudimusStore {
+  _CrashChoiceFlips(this._inner, {required this.readsBeforeFlip, this.fails});
+
+  final MemoryStore _inner;
+  final int readsBeforeFlip;
+  final bool? fails;
+  int reads = 0;
+
+  @override
+  Future<String?> read(String key) {
+    if (key == Protocol.storageCrashChoice) {
+      reads++;
+      if (reads > readsBeforeFlip) {
+        if (fails ?? false) {
+          throw StateError('read failed');
+        }
+        return Future<String?>.value(CrashChoice.never.name);
+      }
+    }
+    return _inner.read(key);
+  }
+
+  @override
+  Future<void> write(String key, String value) => _inner.write(key, value);
+
+  @override
+  Future<void> delete(String key) => _inner.delete(key);
+
+  @override
+  Future<List<String>> keysWithPrefix(String prefix) =>
+      _inner.keysWithPrefix(prefix);
+}
+
+final class _RecordsDeletes implements AudimusStore {
+  _RecordsDeletes(this._inner);
+
+  final MemoryStore _inner;
+  final List<String> deleted = <String>[];
+
+  @override
+  Future<String?> read(String key) => _inner.read(key);
+
+  @override
+  Future<void> write(String key, String value) => _inner.write(key, value);
+
+  @override
+  Future<void> delete(String key) {
+    deleted.add(key);
+    return _inner.delete(key);
+  }
+
+  @override
+  Future<List<String>> keysWithPrefix(String prefix) =>
+      _inner.keysWithPrefix(prefix);
+}
+
 void main() {
   group('submit', () {
     test('saves the note before its attachments', () async {
@@ -289,6 +345,20 @@ void main() {
         state,
         diagnostics: {'ratio': double.nan},
       );
+      expect(result.skipped.single.reason, SkipReason.notSaved);
+      expect(rig.outboxKeys, [result.key]);
+    });
+
+    test('diagnostics that contain themselves are skipped, not thrown on, and '
+        'the note is still saved', () async {
+      final rig = _Rig();
+      final cyclic = <String, Object?>{'a': 1};
+      cyclic['self'] = cyclic;
+      final state = (await rig.client.openSheet())
+          .withNote('Hello')
+          .withDiagnostics(true);
+      final result = await rig.client.submit(state, diagnostics: cyclic);
+      expect(result.skipped.single.kind, AttachmentKind.diagnostics);
       expect(result.skipped.single.reason, SkipReason.notSaved);
       expect(rig.outboxKeys, [result.key]);
     });
@@ -674,6 +744,95 @@ void main() {
         expect(await rig.client.sendCrashAutomatically(crash), isNull);
       },
     );
+
+    test('a crash sheet is kept private on a device that is not trusted, and '
+        'on a trusted one with the tick off', () async {
+      final untrusted = _Rig();
+      final opened = await untrusted.client.openSheet(crash: crash);
+      final first = await untrusted.client.submit(
+        opened.withNote('${opened.note} I was rotating'),
+      );
+      expect(untrusted.body(first.key)['kind'], 'crash');
+      expect(untrusted.body(first.key)['keepPrivate'], true);
+      expect(untrusted.body(first.key)['trustedDevice'], false);
+
+      final trusted = _Rig(trusted: true);
+      final again = await trusted.client.openSheet(crash: crash);
+      final second = await trusted.client.submit(
+        again.withNote('${again.note} Again').withKeepPrivate(false),
+      );
+      expect(trusted.body(second.key)['kind'], 'crash');
+      expect(trusted.body(second.key)['keepPrivate'], true);
+      expect(trusted.body(second.key)['trustedDevice'], true);
+    });
+
+    test('an ordinary report on an untrusted device is still public', () async {
+      final rig = _Rig();
+      final result = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Public'),
+      );
+      expect(rig.body(result.key)['keepPrivate'], false);
+    });
+
+    group('a change of mind while a pass is running', () {
+      test('stops an automatic report that was already claimed', () async {
+        final store = MemoryStore();
+        final server = FakeServer();
+        final client = testClient(
+          store: _CrashChoiceFlips(store, readsBeforeFlip: 2),
+          server: server,
+          clock: FakeClock(),
+        );
+        await client.setCrashChoice(CrashChoice.always);
+        final key = await client.sendCrashAutomatically(crash);
+        expect(key, isNotNull);
+
+        final drained = await client.drain(DrainTrigger.tap);
+        expect(server.requests, isEmpty);
+        expect(drained.accepted, 0);
+        expect(store.snapshot.containsKey(Outbox.entryStoreKey(key!)), isFalse);
+        expect(store.snapshot.containsKey(Outbox.bodyStoreKey(key)), isFalse);
+        expect(
+          client.log.lines().any(
+            (line) => line.contains('dropped after it was claimed'),
+          ),
+          isTrue,
+        );
+      });
+
+      test('keeps it, unsent and unclaimed, when the choice cannot be read '
+          'after the claim', () async {
+        final store = MemoryStore();
+        final server = FakeServer();
+        final client = testClient(
+          store: _CrashChoiceFlips(store, readsBeforeFlip: 2, fails: true),
+          server: server,
+          clock: FakeClock(),
+        );
+        await client.setCrashChoice(CrashChoice.always);
+        final key = await client.sendCrashAutomatically(crash);
+
+        await client.drain(DrainTrigger.tap);
+        expect(server.requests, isEmpty);
+        expect(store.snapshot.containsKey(Outbox.entryStoreKey(key!)), isTrue);
+        expect(await client.withdraw(key), isTrue);
+      });
+
+      test('still sends it when the choice is unchanged', () async {
+        final store = MemoryStore();
+        final server = FakeServer();
+        final client = testClient(
+          store: _CrashChoiceFlips(store, readsBeforeFlip: 100),
+          server: server,
+          clock: FakeClock(),
+        );
+        await client.setCrashChoice(CrashChoice.always);
+        final key = await client.sendCrashAutomatically(crash);
+        final drained = await client.drain(DrainTrigger.tap);
+        expect(drained.accepted, 1);
+        expect(server.reports.keys, [key]);
+      });
+    });
   });
 
   group('receipts', () {
@@ -929,6 +1088,112 @@ void main() {
       expect(await rig.client.withdraw('ak_nothing'), isFalse);
     });
 
+    test('removes the attachments before the note', () async {
+      final store = _RecordsDeletes(MemoryStore());
+      final client = testClient(
+        store: store,
+        server: FakeServer(),
+        clock: FakeClock(),
+      );
+      final result = await client.submit(
+        (await client.openSheet())
+            .withNote('Changed my mind')
+            .withScreenshot(true)
+            .withDiagnostics(true),
+        screenshots: [testScreenshot(1)],
+        diagnostics: {'a': 1},
+      );
+      store.deleted.clear();
+
+      expect(await client.withdraw(result.key), isTrue);
+      final entryDeletes = [
+        for (final key in store.deleted)
+          if (key.startsWith(Protocol.storageEntryPrefix)) key,
+      ];
+      expect(entryDeletes.last, Outbox.entryStoreKey(result.key));
+      expect(
+        entryDeletes.take(entryDeletes.length - 1),
+        unorderedEquals([
+          Outbox.entryStoreKey('${result.key}.s1'),
+          Outbox.entryStoreKey('${result.key}.d'),
+        ]),
+      );
+    });
+
+    Future<({String older, String newer})> twoNotesOneWithAPicture(
+      _Rig rig,
+    ) async {
+      final older = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Older').withScreenshot(true),
+        screenshots: [testScreenshot(1)],
+      );
+      rig.clock.advance(const Duration(seconds: 1));
+      final newer = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Newer'),
+      );
+      return (older: older.key, newer: newer.key);
+    }
+
+    test(
+      'a note taken back during a pass does not send its attachments',
+      () async {
+        final rig = _Rig();
+        final keys = await twoNotesOneWithAPicture(rig);
+        bool? withdrawn;
+        rig.server.duringRequest = (_) async {
+          withdrawn = await rig.client.withdraw(keys.older);
+        };
+
+        await rig.client.drain(DrainTrigger.tap);
+        expect(withdrawn, isTrue);
+        expect(rig.server.reports.keys, [keys.newer]);
+        expect(rig.server.attachments, isEmpty);
+        expect(rig.outboxKeys, isEmpty);
+      },
+    );
+
+    test('an attachment whose note vanished after the pass listed it is '
+        'dropped and not sent alone', () async {
+      final rig = _Rig();
+      final keys = await twoNotesOneWithAPicture(rig);
+      rig.server.duringRequest = (_) async {
+        await rig.store.delete(Outbox.entryStoreKey(keys.older));
+        await rig.store.delete(Outbox.bodyStoreKey(keys.older));
+      };
+
+      await rig.client.drain(DrainTrigger.tap);
+      expect(rig.server.reports.keys, [keys.newer]);
+      expect(rig.server.attachments, isEmpty);
+      expect(rig.outboxKeys, isEmpty);
+      expect(
+        rig.client.log.lines().any(
+          (line) => line.contains('no longer waiting'),
+        ),
+        isTrue,
+      );
+    });
+
+    test(
+      'an attachment whose note was delivered earlier is still sent',
+      () async {
+        final rig = _Rig();
+        final keys = await twoNotesOneWithAPicture(rig);
+        rig.server.setScript([
+          {
+            'respond': {
+              'status': 500,
+              'headers': <String, Object?>{},
+              'body': '',
+            },
+          },
+        ]);
+        await rig.client.drain(DrainTrigger.tap);
+        await rig.client.drain(DrainTrigger.tap);
+        expect(rig.server.reports.keys, containsAll([keys.older, keys.newer]));
+        expect(rig.server.attachments.keys, ['${keys.older}.s1']);
+      },
+    );
+
     test('is refused while the note is being sent', () async {
       final rig = _Rig();
       final result = await rig.client.submit(
@@ -1037,14 +1302,12 @@ void main() {
       },
     );
 
-    test(
-      'says it is saved on the device when there is nowhere to send',
-      () async {
-        final rig = _Rig(config: testConfig(endpoint: ''));
-        final after = await afterSending(rig);
-        expect(after.message, strings.sheetSavedOffline);
-      },
-    );
+    test('says sending is not set up when there is nowhere to send', () async {
+      final rig = _Rig(config: testConfig(endpoint: ''));
+      final after = await afterSending(rig);
+      expect(after.message, strings.sheetSavedNotConfigured);
+      expect(after.message, isNot(strings.sheetSavedOffline));
+    });
   });
 
   group('refreshing receipts', () {
@@ -1066,6 +1329,33 @@ void main() {
       expect(rig.server.batchRequests, 1);
       expect(rig.server.statusRequests, 0);
     });
+
+    test(
+      'a receipt dismissed during the refresh is not brought back',
+      () async {
+        final rig = await rigWithSent(2);
+        final receipts = await rig.client.receipts();
+        for (final receipt in receipts) {
+          rig.server.statusReplies[receipt.reportId!] = const TransportResponse(
+            status: 200,
+            body: '{"status":"live"}',
+          );
+        }
+        final dismissed = receipts.first.key;
+        rig.server.duringRequest = (_) async {
+          await rig.client.dismissReceipt(dismissed);
+        };
+
+        expect(await rig.client.refreshReceipts(), 1);
+        final after = await rig.client.receipts();
+        expect(after.map((receipt) => receipt.key), isNot(contains(dismissed)));
+        expect(after.single.state, ReceiptState.live);
+        expect(
+          rig.store.snapshot.containsKey(ReceiptBook.storeKey(dismissed)),
+          isFalse,
+        );
+      },
+    );
 
     test('makes no request when nothing is open', () async {
       final rig = _Rig();

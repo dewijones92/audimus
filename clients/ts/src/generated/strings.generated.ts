@@ -79,6 +79,10 @@ export interface AudimusStrings {
    */
   readonly sheetSavedOffline: string;
   /**
+   * Wording for `strings.sheet.savedNotConfigured`. In the English text it reads: "✅ Saved on this device. Sending isn't set up in this build."
+   */
+  readonly sheetSavedNotConfigured: string;
+  /**
    * Wording for `strings.sheet.saveFailed`. In the English text it reads: "⚠️ We couldn't save that. Please try again."
    */
   readonly sheetSaveFailed: string;
@@ -239,6 +243,7 @@ export const audimusStringsEn: AudimusStrings = {
   sheetNoteTooLong: ({ max }) => `⚠️ That's a little long. Please keep it under ${max} characters.`,
   sheetSaved: "✅ Saved, sending…",
   sheetSavedOffline: "✅ Saved on this device. It will send when there's signal.",
+  sheetSavedNotConfigured: "✅ Saved on this device. Sending isn't set up in this build.",
   sheetSaveFailed: "⚠️ We couldn't save that. Please try again.",
   sheetThanks: "🙏 Thank you, this helps everyone.",
   crashTitle: ({ app }) => `💥 ${app} stopped unexpectedly`,

@@ -32,7 +32,8 @@ it.
   404 so a client's fallback to one request a report can be watched (ADR 19).
 - It never publishes what a real server never publishes (ADR 6): an automatic
   report, a report of kind `crash` and a report that asks to be kept private are
-  held, whatever `--status` says.
+  held, whatever `--status` says: `live` and `shipped` answer held for it, and
+  `closed` stays closed. It is never given an issue URL or number, in any status.
 - A report is recorded only after its body has been written, when `--save-to` is
   given. If the write fails the server answers 500 and has recorded nothing, so
   the client's retry is stored and not mistaken for a duplicate.

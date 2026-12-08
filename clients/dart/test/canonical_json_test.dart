@@ -53,12 +53,54 @@ void main() {
       expect(() => canonicalJson(Object()), throwsArgumentError);
     });
 
-    test('refuses NaN, infinity and integers beyond the safe range', () {
+    test('refuses NaN and infinity', () {
       expect(() => canonicalJson(double.nan), throwsArgumentError);
       expect(() => canonicalJson(double.infinity), throwsArgumentError);
       expect(() => canonicalJson(double.negativeInfinity), throwsArgumentError);
-      expect(() => canonicalJson(9007199254740992), throwsArgumentError);
-      expect(() => canonicalJson(-9007199254740992), throwsArgumentError);
+    });
+
+    test(
+      'refuses integers beyond the safe range',
+      () {
+        expect(() => canonicalJson(9007199254740992), throwsArgumentError);
+        expect(() => canonicalJson(-9007199254740992), throwsArgumentError);
+      },
+      skip:
+          identical(0, 0.0)
+              ? 'on JavaScript every whole number is a double'
+              : false,
+    );
+
+    test('writes a whole double beyond the safe range by the double rules', () {
+      expect(canonicalJson(1.152921504606847e18), '1152921504606847000');
+      expect(canonicalJson(1e21), '1e+21');
+      expect(canonicalJson(-1e22), '-1e+22');
+    });
+
+    test('refuses a map or list that contains itself', () {
+      final map = <String, Object?>{'a': 1};
+      map['self'] = map;
+      expect(() => canonicalJson(map), throwsArgumentError);
+
+      final list = <Object?>[1];
+      list.add(list);
+      expect(() => canonicalJson(list), throwsArgumentError);
+
+      final inner = <String, Object?>{};
+      final outer = <String, Object?>{
+        'x': [inner],
+      };
+      inner['back'] = outer;
+      expect(() => canonicalJson(outer), throwsArgumentError);
+    });
+
+    test('accepts the same container used twice without a cycle', () {
+      final shared = <String, Object?>{'a': 1};
+      expect(canonicalJson([shared, shared]), '[{"a":1},{"a":1}]');
+      expect(
+        canonicalJson({'x': shared, 'y': shared}),
+        '{"x":{"a":1},"y":{"a":1}}',
+      );
     });
 
     test('refuses a map whose keys are not strings', () {

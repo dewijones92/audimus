@@ -356,6 +356,9 @@ The rule for the address a client sends to.
 | --- | --- | --- |
 | `endpoint.devPrefix` | `http://` | The prefix a client also accepts, in place of https, but only for a development host. |
 | `endpoint.devHosts` | `localhost,127.0.0.1` | The hosts, separated by commas, that may be reached over plain http for development. |
+| `endpoint.remainderPattern` | `^([A-Za-z0-9][A-Za-z0-9.-]*)(:([0-9]{1,5}))?(/[^\x00-\x20\x7f?#]*)?$` | What must follow the scheme of an endpoint: a host, an optional port, then an optional path with no whitespace, control character, query or fragment. Group 1 is the host and group 3 the port. |
+| `endpoint.portMin` | `1` | The lowest port an endpoint may name. |
+| `endpoint.portMax` | `65535` | The highest port an endpoint may name. |
 
 ### canonicalJson
 

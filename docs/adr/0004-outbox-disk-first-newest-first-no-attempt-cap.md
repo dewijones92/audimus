@@ -33,7 +33,10 @@ and a flat battery from tight loops.
 - When the endpoint is not usable (ADR 20) the pass stops at once with
   `DrainStop.notConfigured`, sends nothing and counts no attempt. An automatic
   report is checked against the crash choice again just before it is sent, and
-  is dropped unsent unless the choice is still always (ADR 7). An entry whose
+  once more after it has been claimed, and is dropped unsent unless the choice is
+  still always (ADR 7). The second check closes the gap in which the choice
+  changes after the first read and `setCrashChoice` has to skip the claimed
+  entry. An entry whose
   body is missing from the store is dropped with a log line.
 - There is no attempt cap. Backoff is 30 seconds doubled each failure, capped at
   six hours, and a `Retry-After` longer than that wins.
