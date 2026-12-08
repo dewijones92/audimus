@@ -5,7 +5,18 @@ Every client, in every language, must agree with these files. They are the execu
 - `vectors/` holds pure input and output pairs: canonical JSON, titles, keys, the issue body, the GitHub link, support links, the app name wording, response classification and the retry budget. The Python reference in `tools/gen/reference.py` checks them on every `generate.py --check`, so a vector that disagrees with the reference fails CI before any client sees it.
 - `scenarios/` holds scripted conversations between a client and a fake server on a fake clock. They check behaviour that no single function owns: what stays in the outbox, in what order things are sent, and when a pass stops.
 
+- `scenario.schema.json` is a JSON Schema for scenario files. Every object in it refuses keys it does not list, so a misspelt key is an error and never a silent no-op. `generate.py --check` validates every scenario against it, and the Dart runner reads its allowed keys from the same file.
+- `must-fail/` holds cases that must be rejected, to prove the kit can fail. See below.
+
 A client passes when every vector and every scenario holds. Adding a client means writing a small runner for each, not new expectations.
+
+## Must-fail cases
+
+- `must-fail/scenarios/` are valid in shape but claim something false. A runner must fail each one.
+- `must-fail/malformed/` are invalid against `scenario.schema.json`. `generate.py --check` confirms the schema rejects each one, and a runner must fail each one too.
+- `must-fail/vectors/` use the same layout as `vectors/`, with deliberately wrong expected values. `generate.py --check` confirms the Python reference rejects every case, and each client's tests must reject them as well.
+
+A runner that passes any of these is broken.
 
 ## Vectors
 

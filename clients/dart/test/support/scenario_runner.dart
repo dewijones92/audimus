@@ -6,6 +6,55 @@ import 'package:test/test.dart';
 
 import 'fake_world.dart';
 
+final Map<String, Object?> _schema =
+    readContractJson('conformance/scenario.schema.json')!
+        as Map<String, Object?>;
+
+Map<String, Object?> _definition(String name) =>
+    (_schema[r'$defs']! as Map<String, Object?>)[name]! as Map<String, Object?>;
+
+Set<String> _propertyKeys(Map<String, Object?> node) =>
+    (node['properties']! as Map<String, Object?>).keys.toSet();
+
+Set<String> _definitionKeys(String name) => _propertyKeys(_definition(name));
+
+final Set<String> _scenarioKeys = _propertyKeys(_schema);
+
+final Map<String, Set<String>> _stepKeys = () {
+  final keys = <String, Set<String>>{};
+  for (final definition
+      in (_schema[r'$defs']! as Map<String, Object?>).values) {
+    final properties =
+        (definition! as Map<String, Object?>)['properties']
+            as Map<String, Object?>?;
+    final op = properties?['op'] as Map<String, Object?>?;
+    if (properties != null && op != null) {
+      keys[op['const']! as String] = properties.keys.toSet();
+    }
+  }
+  return keys;
+}();
+
+final Set<String> _scriptItemKeys = {
+  ..._definitionKeys('AcceptButLoseReply'),
+  ..._definitionKeys('Respond'),
+  ..._definitionKeys('Throw'),
+};
+
+void _requireKnownKeys(
+  String where,
+  Map<String, Object?> found,
+  Set<String> allowed,
+) {
+  final unknown = [
+    for (final key in found.keys)
+      if (!allowed.contains(key)) key,
+  ];
+  if (unknown.isNotEmpty) {
+    fail('$where: unknown key(s) ${unknown.join(', ')}');
+  }
+}
+
 final class ScenarioWorld {
   ScenarioWorld()
     : store = MemoryStore(),
@@ -52,12 +101,16 @@ final class ScenarioWorld {
 }
 
 Future<void> runScenario(Map<String, Object?> scenario) async {
+  _requireKnownKeys('${scenario['name']}', scenario, _scenarioKeys);
   final world = ScenarioWorld();
   final steps =
       (scenario['steps']! as List<Object?>).cast<Map<String, Object?>>();
   for (var index = 0; index < steps.length; index++) {
     final step = steps[index];
     final where = '${scenario['name']} step ${index + 1} (${step['op']})';
+    final allowed =
+        _stepKeys[step['op']] ?? (throw TestFailure('$where: unknown op'));
+    _requireKnownKeys(where, step, allowed);
     switch (step['op']) {
       case 'submit':
         await _submit(world, step);
@@ -66,7 +119,10 @@ Future<void> runScenario(Map<String, Object?> scenario) async {
       case 'network':
         world.server.online = step['online']! as bool;
       case 'server':
-        world.server.setScript(step['script']! as List<Object?>);
+        final script =
+            (step['script']! as List<Object?>).cast<Map<String, Object?>>();
+        _requireKnownScript(where, script);
+        world.server.setScript(script);
       case 'drain':
         await _drain(world, step, where);
       case 'restart':
@@ -75,6 +131,20 @@ Future<void> runScenario(Map<String, Object?> scenario) async {
         await _expect(world, step, where);
       default:
         fail('$where: unknown op');
+    }
+  }
+}
+
+void _requireKnownScript(String where, List<Map<String, Object?>> script) {
+  for (final item in script) {
+    _requireKnownKeys('$where script item', item, _scriptItemKeys);
+    final respond = item['respond'];
+    if (respond != null) {
+      _requireKnownKeys(
+        '$where script response',
+        respond as Map<String, Object?>,
+        _definitionKeys('Response'),
+      );
     }
   }
 }
@@ -115,6 +185,7 @@ Future<void> _drain(
   }
   final wanted =
       (step['expect'] as Map<String, Object?>?) ?? <String, Object?>{};
+  _requireKnownKeys('$where expect', wanted, _definitionKeys('DrainExpect'));
   if (wanted['stop'] != null) {
     expect(result.stop.name, wanted['stop'], reason: '$where: stop');
   }
@@ -180,6 +251,11 @@ Future<void> _expect(
     for (final wanted
         in (step['outboxAttempts']! as List<Object?>)
             .cast<Map<String, Object?>>()) {
+      _requireKnownKeys(
+        '$where outboxAttempts',
+        wanted,
+        _definitionKeys('OutboxAttempts'),
+      );
       final matching = [
         for (final entry in outbox)
           if (entry['kind'] == wanted['kind']) entry,

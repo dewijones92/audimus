@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "plain http claimed usable",
+      "input": "http://example.org/page",
+      "expect": {
+        "usable": true,
+        "host": "example.org"
+      }
+    },
+    {
+      "name": "credentials in the link claimed usable",
+      "input": "https://person@example.org/",
+      "expect": {
+        "usable": true,
+        "host": "example.org"
+      }
+    },
+    {
+      "name": "a host claimed to keep its capitals",
+      "input": "HTTPS://Example.org/page",
+      "expect": {
+        "usable": true,
+        "host": "Example.org"
+      }
+    }
+  ]
+}

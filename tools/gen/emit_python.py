@@ -1,5 +1,6 @@
 import json
 
+import docs
 from model import flatten
 from naming import snake, upper_snake
 
@@ -95,7 +96,10 @@ def write_expression(field, variable):
 
 def emit_enum(enum):
     lines = [f"class {enum.name}(str, Enum):"]
+    lines.extend(docs.python_docstring(enum.description, []))
+    lines.append("")
     for value in enum.values:
+        lines.extend(docs.hash_doc(enum.value_descriptions[value], "    "))
         lines.append(f"    {upper_snake(value)} = {json.dumps(value)}")
     lines.append("")
     lines.append("    @classmethod")
@@ -113,6 +117,10 @@ def emit_enum(enum):
 def emit_class(cls):
     fields = cls.ordered_fields
     lines = ["@dataclass(frozen=True)", f"class {cls.name}:"]
+    entries = [(snake(field.name), field.description) for field in fields]
+    entries.append(("extra", "Fields the contract does not know yet. They are kept, so a newer sender's data is not lost."))
+    lines.extend(docs.python_docstring(cls.description, entries))
+    lines.append("")
     for field in fields:
         attribute = snake(field.name)
         declared = py_type(field.type)
@@ -163,15 +171,17 @@ def emit_models(model):
     limits = []
     for constraint in model.constraints:
         name = upper_snake(constraint.owner, constraint.field, constraint.keyword)
+        limits.extend(docs.hash_doc(docs.constraint_description(constraint)))
         limits.append(f"{name} = {py_value(constraint.value)}")
     blocks.append("\n".join(limits))
     return "\n\n\n".join(blocks) + "\n"
 
 
-def emit_protocol(protocol, issue):
+def emit_protocol(protocol, issue, contract_docs):
     lines = []
-    for prefix, data in (("PROTOCOL_", protocol), ("ISSUE_", issue)):
+    for prefix, source, data in (("PROTOCOL_", "protocol", protocol), ("ISSUE_", "issue", issue)):
         for path, value in flatten(data):
+            lines.extend(docs.hash_doc(docs.constant_description(contract_docs, source, path)))
             lines.append(f"{prefix}{upper_snake(*path)} = {py_value(value)}")
         lines.append("")
     return "\n".join(lines).rstrip("\n") + "\n"

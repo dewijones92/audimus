@@ -1,0 +1,8 @@
+{
+  "name": "an unknown drain expect key",
+  "description": "The drain expectation names accpted, not accepted. A runner that skips a key it does not know would never check the count, so it must fail this.",
+  "steps": [
+    { "op": "submit", "note": "Counted by nothing" },
+    { "op": "drain", "trigger": "tap", "expect": { "accpted": 99 } }
+  ]
+}

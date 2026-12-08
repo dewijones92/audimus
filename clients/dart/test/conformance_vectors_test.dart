@@ -2,6 +2,7 @@ import 'package:audimus/audimus.dart';
 import 'package:test/test.dart';
 
 import 'support/fake_world.dart';
+import 'support/vector_support.dart';
 
 Map<String, Object?> _file(String name) =>
     readContractJson('conformance/vectors/$name')! as Map<String, Object?>;
@@ -19,20 +20,6 @@ PublicReport _public(Map<String, Object?> raw) {
     item: item == null ? null : ReportItem.fromJson(item),
   );
 }
-
-Map<String, Object?> _describe(SendOutcome outcome) => switch (outcome) {
-  Accepted(:final reportId, :final duplicate) => {
-    'outcome': 'accepted',
-    'reportId': reportId,
-    'duplicate': duplicate,
-  },
-  Refused(:final status, :final reason) => {
-    'outcome': 'refused',
-    'status': status,
-    'reason': reason,
-  },
-  NotYet(:final reason) => {'outcome': 'notYet', 'reason': reason.name},
-};
 
 void main() {
   group('envelope', () {
@@ -218,7 +205,7 @@ void main() {
           vector['status']! as int,
           vector['body']! as String,
         );
-        expect(_describe(outcome), vector['expect']);
+        expect(describeOutcome(outcome), vector['expect']);
       });
     }
   });

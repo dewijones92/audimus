@@ -27,7 +27,11 @@ a bug that only shows up on a real phone.
 
 - Editing a generated file by hand is wrong and CI catches it.
 - A contract change always arrives with its regenerated output and vectors.
-- The TypeScript and Kotlin output is generated and checked for drift, but not
-  compiled and not run against the conformance vectors in this phase. There are
-  no TypeScript or Kotlin clients yet.
+- The TypeScript and Kotlin output is generated, checked for drift, and
+  type-checked in CI (`tsc` for TypeScript, `kotlinc` for Kotlin), but not run
+  against the conformance vectors in this phase. There are no TypeScript or
+  Kotlin clients yet.
+- The generator also writes `docs/protocol.md` and the doc comments in the
+  generated code from descriptions in the contract (see
+  [ADR 14](0014-documentation-generated-from-the-contract.md)).
 - Standard-library-only generation keeps the toolchain to Python 3.

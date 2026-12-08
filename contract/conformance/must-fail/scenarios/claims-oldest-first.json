@@ -1,0 +1,11 @@
+{
+  "name": "claims oldest first",
+  "description": "Notes go newest first, but the scenario says the oldest went first. A runner that does not compare the order of requests must fail this.",
+  "steps": [
+    { "op": "submit", "label": "A", "note": "First note" },
+    { "op": "advance", "seconds": 10 },
+    { "op": "submit", "label": "B", "note": "Second note" },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 2, "remaining": 0 } },
+    { "op": "expect", "requestOrder": ["A", "B"] }
+  ]
+}

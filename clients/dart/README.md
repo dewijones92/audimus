@@ -114,6 +114,31 @@ reads as "checking", so call it when the person opens the list of their notes.
 
 For tests, `MemoryStore` is an in-memory `AudimusStore`.
 
+## Trying it against a local server
+
+The repository has a small server for the client protocol, `tools/dev_server/dev_server.py`. It needs only Python 3. Run it from a checkout of the repository:
+
+```sh
+python3 tools/dev_server/dev_server.py --port 8787
+```
+
+Then point the client at it. The `endpoint` is only a prefix for the protocol paths, so a plain `http` address works:
+
+```dart
+AudimusConfig(
+  app: 'example-app',
+  appVersion: '1.0.0',
+  platform: ReportPlatform.android,
+  endpoint: 'http://127.0.0.1:8787',
+  githubRepo: 'example-org/example-app',
+  installId: installId,
+)
+```
+
+From an Android emulator use `http://10.0.2.2:8787`, and start the server with `--host 0.0.0.0` when the client runs on another device. Your `SendFunction` and your platform must allow cleartext `http` to that address.
+
+The server prints each request it gets: the app, version, platform, kind, a preview of the note and whether consent was given. It keeps what it stores in memory. Options let you watch the awkward paths: `--status queued|held|live|shipped|unknown` sets what every status request says, `--fail-first 2` answers the first two posts with an HTML 503, `--refuse reason` makes it refuse every report for good, and `--save-to folder` also writes each body to a file. Run it with `--help` for the full list.
+
 ## Conformance
 
 The wording, constants and data types in this package are generated from a shared

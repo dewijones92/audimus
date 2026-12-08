@@ -1,0 +1,9 @@
+{
+  "name": "claims a second report nobody stored",
+  "description": "One note is sent and accepted, but the scenario says the server holds two reports. A runner that does not compare the server's reports must fail this.",
+  "steps": [
+    { "op": "submit", "note": "Just the one" },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "serverReports": 2 }
+  ]
+}

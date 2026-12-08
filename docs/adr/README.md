@@ -18,4 +18,7 @@ same change as the code (see `CLAUDE.md`).
 | 10 | [Wording rules: emoji first, plain tips, UK spelling](0010-wording-rules.md) | Accepted |
 | 11 | [A conformance kit of vectors and scenarios](0011-conformance-vectors-and-scenarios.md) | Accepted |
 | 12 | [One support link rule and one set of wording](0012-one-support-link-rule-and-wording.md) | Accepted |
-| 13 | [Publishing the Dart client to pub.dev](0013-publish-the-dart-client-to-pub-dev.md) | Proposed |
+| 13 | [Publishing the Dart client to pub.dev](0013-publish-the-dart-client-to-pub-dev.md) | Accepted |
+| 14 | [Documentation generated from the contract](0014-documentation-generated-from-the-contract.md) | Accepted |
+| 15 | [Conformance files are validated and must-fail cases are kept](0015-conformance-files-are-validated-and-must-fail-cases-are-kept.md) | Accepted |
+| 16 | [A dev server for trying a client by hand](0016-a-dev-server-for-trying-a-client-by-hand.md) | Accepted |

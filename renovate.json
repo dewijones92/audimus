@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "labels": ["dependencies"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The pana version activated in the CI workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["dart pub global activate pana (?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "pana",
+      "datasourceTemplate": "dart"
+    },
+    {
+      "customType": "regex",
+      "description": "The TypeScript version used to type-check the generated TypeScript",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["--package typescript@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "typescript",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "The Flutter version the CI workflow installs",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["flutter-version: (?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "flutter/flutter",
+      "datasourceTemplate": "github-tags"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Flutter, pana and the Dart minimum SDK move together, so a person decides when",
+      "matchDepNames": ["flutter/flutter", "pana"],
+      "automerge": false
+    }
+  ]
+}

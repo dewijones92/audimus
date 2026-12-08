@@ -1,0 +1,8 @@
+{
+  "name": "an unknown op",
+  "description": "The op teleport does not exist. A runner must fail it rather than carry on.",
+  "steps": [
+    { "op": "submit", "note": "Before the unknown step" },
+    { "op": "teleport" }
+  ]
+}

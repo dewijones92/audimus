@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "name": "a title that runs on into the second line",
+      "note": "First line\nSecond line",
+      "title": "First line Second line"
+    },
+    {
+      "name": "a title that keeps its spaces",
+      "note": "  Spaces  ",
+      "title": "  Spaces  "
+    },
+    {
+      "name": "a fallback that is not the fallback",
+      "note": "",
+      "title": "Feedback"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "a misspelt expect key",
+  "description": "The expect step names serverReport, not serverReports. A runner that skips a key it does not know would pass this without checking anything, so it must fail it.",
+  "steps": [
+    { "op": "submit", "note": "Checked by nothing" },
+    { "op": "expect", "serverReport": 99 }
+  ]
+}

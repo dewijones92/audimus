@@ -5,8 +5,8 @@ a generator that turns it into code for several languages, a headless Dart
 client, and a conformance kit of shared vectors and scenarios. CI runs the Dart
 client against the kit, and the Python reference checks every vector (the
 `contract` job runs `generate.py --check`, which runs `reference.check_vectors`).
-The TypeScript and Kotlin output is generated and drift-checked only, and will
-run the kit when those clients are built.
+The TypeScript and Kotlin output is generated, drift-checked and type-checked
+(`tsc`, `kotlinc`) only, and will run the kit when those clients are built.
 
 See also: [README.md](./README.md) · [docs/adr/](./docs/adr/README.md) ·
 [contract/conformance/README.md](./contract/conformance/README.md).
@@ -21,9 +21,10 @@ truth for detail.
   (`tools/gen/lint.py`) fails on any term listed in `AUDIMUS_FORBIDDEN_TERMS`
   (comma separated, a CI secret, never committed). Run it with that variable set
   before committing docs.
-- **No code comments.** Names carry the meaning. The only exception is the
-  `// dart format off` header the generator writes into generated Dart. The
-  why of a decision goes in an ADR or the commit message.
+- **No hand-written code comments.** Names carry the meaning. The exceptions are
+  the `// dart format off` header and the doc comments the generator writes from
+  the contract's descriptions ([ADR 14](docs/adr/0014-documentation-generated-from-the-contract.md)).
+  The why of a decision goes in an ADR or the commit message.
 - **UK English** in wording, docs and commit messages. No emojis in code, docs
   or commits. Emojis belong only in the wording leaves of
   `contract/strings/*.json`.
@@ -38,7 +39,12 @@ wording is defined. Every `generated` directory under `clients/` and `server/`
 is output: never edit them by hand.
 
 - Change the contract, then run `python3 tools/gen/generate.py`, and commit the
-  contract and the regenerated output together.
+  contract and the regenerated output together. `docs/protocol.md` is generated
+  too: never edit it by hand.
+- Every schema field, type and enum value needs a `description`, and every
+  protocol and issue constant needs an entry in its `*.docs.json` file. The
+  generator fails on a missing or unknown one, and writes them into the doc
+  comments of every language and into `docs/protocol.md`.
 - `python3 tools/gen/generate.py --check` fails on any drift. CI runs it.
 - The Python reference implementation in `tools/gen/reference.py` produces the
   expected values in `contract/conformance/vectors/`. Vectors are authored with
@@ -50,16 +56,23 @@ is output: never edit them by hand.
 ## Contract layout
 
 - `contract/schema/report.v1.schema.json`: the report envelope. Within a version
-  the schema only grows; a breaking change is a new version.
+  the schema only grows; a breaking change is a new version. `x-public` marks
+  the fields that reach the public issue, and `x-valueDescriptions` describes
+  each enum value.
 - `contract/protocol/protocol.v1.json`: headers, paths, key format, retry and
-  timeout numbers, storage keys, limits.
+  timeout numbers, storage keys, limits. Its descriptions are in
+  `protocol.v1.docs.json`, and the issue's in `contract/issue/issue.v1.docs.json`.
 - `contract/strings/sheet.<code>.json`: wording. `strings` leaves start with an
   emoji; `tips` are plain text. Placeholders are declared once and every
   translation must use the same set.
 - `contract/issue/issue.v1.json`: the title and body templates for the public
   issue.
-- `contract/conformance/`: vectors (single-function expectations) and scenarios
-  (whole send histories). The README there describes the scenario language.
+- `contract/conformance/`: vectors (single-function expectations), scenarios
+  (whole send histories), `scenario.schema.json` (unknown keys are errors) and
+  `must-fail/` (cases a runner must reject). The README there describes the
+  scenario language.
+- `tools/dev_server/dev_server.py`: a standard-library server for trying a client
+  by hand ([ADR 16](docs/adr/0016-a-dev-server-for-trying-a-client-by-hand.md)).
 
 ## Behaviour that is easy to get wrong
 
@@ -143,8 +156,12 @@ cd clients/dart && dart format --output=none --set-exit-if-changed . && dart ana
 cd clients/dart && dart run example/main.dart < /dev/null
 ```
 
-CI runs the same. Format is `dart format` at its default 80 columns; keep
-reformatting out of feature commits.
+CI runs the same, and also `dart pub publish --dry-run`, a pana score check
+(`tools/ci/pana_score.py`), the Dart tests on the minimum SDK, `tsc` over
+`clients/ts` and `kotlinc` over `clients/kotlin`. Format is `dart format` at its
+default 80 columns; keep reformatting out of feature commits. Set
+`AUDIMUS_FORBIDDEN_TERMS` when running the lint: with it empty the scan is
+skipped and the lint says so loudly.
 
 ## Decisions
 

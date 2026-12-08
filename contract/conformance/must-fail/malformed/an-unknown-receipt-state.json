@@ -1,0 +1,9 @@
+{
+  "name": "an unknown receipt state",
+  "description": "No receipt is ever in the state delivered. A runner must fail it rather than treat an unfamiliar state as a match.",
+  "steps": [
+    { "op": "submit", "note": "Delivered to no one" },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "receipts": ["delivered"] }
+  ]
+}

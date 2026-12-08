@@ -1,0 +1,15 @@
+{
+  "summary": "The public issue is built from the note, the app name, version and platform, and the item if there is one. It never carries the email, diagnostics or screenshots. The same text is used for the issue a server creates and for the link a person can use to post under their own GitHub account.",
+  "constants": {
+    "version": "The version of the issue template.",
+    "ellipsis": "What replaces the end of a title or a note that had to be cut.",
+    "titleMaxLength": "The longest an issue title may be, in code points, ellipsis included.",
+    "titleFallback": "The title used when the note has no line to take one from.",
+    "facts": "The line that names the app, its version and the platform.",
+    "factsItem": "Added to the facts line when the note is about an item.",
+    "reference": "The line that carries the report's reference once the server has given one.",
+    "referencePattern": "What a reference the server gives must look like.",
+    "bodyWithReference": "The issue body when there is a reference.",
+    "bodyWithoutReference": "The issue body when there is no reference yet, as in a pre-filled link."
+  }
+}

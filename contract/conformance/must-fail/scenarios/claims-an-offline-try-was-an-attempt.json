@@ -1,0 +1,10 @@
+{
+  "name": "claims an offline try was an attempt",
+  "description": "A try with no network is counted apart from real attempts, but the scenario says it counted as an attempt. A runner that does not compare attempt counts must fail this.",
+  "steps": [
+    { "op": "network", "online": false },
+    { "op": "submit", "note": "Written offline" },
+    { "op": "drain", "trigger": "background", "expect": { "stop": "offline", "retryLater": 1, "remaining": 1 } },
+    { "op": "expect", "outboxAttempts": [{ "kind": "note", "attempts": 1, "offlineAttempts": 0 }] }
+  ]
+}

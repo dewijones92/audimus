@@ -7,6 +7,7 @@ from emoji import contains_emoji, split_leading_emoji
 from model import PLACEHOLDER, ROOT, load_json, placeholders_of, wording_files
 
 BASE_CODE = "en"
+REQUIRE_TERMS_VARIABLE = "AUDIMUS_REQUIRE_FORBIDDEN_TERMS"
 
 US_SPELLING = re.compile(
     r"\b(color\w*|favorite\w*|behavior\w*|organiz\w*|analyz\w*|"
@@ -143,11 +144,30 @@ def lint_wording():
     return problems
 
 
+def report_skipped_scan():
+    message = (
+        "The forbidden-terms scan did NOT run: AUDIMUS_FORBIDDEN_TERMS is empty. "
+        "No file was checked for app or host names. "
+        "This is expected on a pull request from a fork, where secrets are withheld; "
+        "a maintainer must run the scan before merging."
+    )
+    banner = "!" * 78
+    print(f"{banner}\n{message}\n{banner}", file=sys.stderr)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::warning title=Forbidden-terms scan skipped::{message}")
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a", encoding="utf-8") as handle:
+                handle.write(f"### Forbidden-terms scan skipped\n\n{message}\n")
+    if os.environ.get(REQUIRE_TERMS_VARIABLE, "").strip().lower() in {"1", "true", "yes"}:
+        return [f"{REQUIRE_TERMS_VARIABLE} is set, so an empty AUDIMUS_FORBIDDEN_TERMS is a failure"]
+    return []
+
+
 def lint_forbidden_terms():
     raw = os.environ.get("AUDIMUS_FORBIDDEN_TERMS", "").strip()
     if not raw:
-        print("forbidden-terms scan skipped: AUDIMUS_FORBIDDEN_TERMS is not set")
-        return []
+        return report_skipped_scan()
     patterns = [re.compile(term.strip(), re.IGNORECASE) for term in raw.split(",") if term.strip()]
     problems = []
     for path in sorted(ROOT.rglob("*")):

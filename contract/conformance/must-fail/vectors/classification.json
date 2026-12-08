@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "name": "a 404 claimed as a refusal",
+      "status": 404,
+      "body": "{\"refused\":\"unknown route\"}",
+      "expect": {
+        "outcome": "refused",
+        "status": 404,
+        "reason": "unknown route"
+      }
+    },
+    {
+      "name": "a bare 200 claimed as accepted",
+      "status": 200,
+      "body": "OK",
+      "expect": {
+        "outcome": "accepted",
+        "reportId": "OK",
+        "duplicate": false
+      }
+    },
+    {
+      "name": "an HTML 413 claimed as a refusal",
+      "status": 413,
+      "body": "<html>Request Entity Too Large</html>",
+      "expect": {
+        "outcome": "refused",
+        "status": 413,
+        "reason": "too large"
+      }
+    }
+  ]
+}

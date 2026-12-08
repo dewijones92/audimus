@@ -1,0 +1,8 @@
+{
+  "name": "an unknown step key",
+  "description": "The advance step has a key called minutes, which does not exist. A runner must fail it rather than ignore the key and move the clock by nothing.",
+  "steps": [
+    { "op": "submit", "note": "Waiting for a clock that never moves" },
+    { "op": "advance", "seconds": 1, "minutes": 5 }
+  ]
+}

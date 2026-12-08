@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = ROOT / "contract" / "schema" / "report.v1.schema.json"
 PROTOCOL_PATH = ROOT / "contract" / "protocol" / "protocol.v1.json"
 ISSUE_PATH = ROOT / "contract" / "issue" / "issue.v1.json"
+PROTOCOL_DOCS_PATH = ROOT / "contract" / "protocol" / "protocol.v1.docs.json"
+ISSUE_DOCS_PATH = ROOT / "contract" / "issue" / "issue.v1.docs.json"
 STRINGS_DIR = ROOT / "contract" / "strings"
 
 CONSTRAINT_KEYWORDS = ("maxLength", "minLength", "maxItems", "pattern")
@@ -27,6 +29,8 @@ class Field:
     required: bool
     default: object = None
     has_default: bool = False
+    description: str = ""
+    public: bool = False
 
     @property
     def nullable(self):
@@ -38,12 +42,15 @@ class EnumDef:
     name: str
     values: list
     fallback: str = ""
+    description: str = ""
+    value_descriptions: dict = field(default_factory=dict)
 
 
 @dataclass
 class ClassDef:
     name: str
     fields: list
+    description: str = ""
 
     @property
     def ordered_fields(self):
@@ -102,12 +109,14 @@ def load_model():
                     required=prop in required,
                     default=prop_node.get("default"),
                     has_default="default" in prop_node,
+                    description=prop_node.get("description", ""),
+                    public=prop_node.get("x-public", False) is True,
                 )
             )
             for keyword in CONSTRAINT_KEYWORDS:
                 if keyword in prop_node:
                     model.constraints.append(Constraint(name, prop, keyword, prop_node[keyword]))
-        model.classes.append(ClassDef(name, fields))
+        model.classes.append(ClassDef(name, fields, node.get("description", "")))
 
     build_class(schema["title"], schema)
     for name, node in defs.items():
@@ -118,7 +127,13 @@ def load_model():
             for value in node["enum"]:
                 if not re.fullmatch(r"[a-z][A-Za-z0-9]*", value):
                     raise SystemExit(f"{name}: {value!r} is not a plain lower-case identifier")
-            model.enums.append(EnumDef(name, list(node["enum"]), fallback))
+            value_descriptions = dict(node.get("x-valueDescriptions", {}))
+            unknown = set(value_descriptions) - set(node["enum"])
+            if unknown:
+                raise SystemExit(f"{name}: x-valueDescriptions names {sorted(unknown)}, which are not values")
+            model.enums.append(
+                EnumDef(name, list(node["enum"]), fallback, node.get("description", ""), value_descriptions)
+            )
         elif node.get("type") == "object" and "properties" in node:
             build_class(name, node)
         else:

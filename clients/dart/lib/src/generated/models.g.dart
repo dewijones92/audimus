@@ -108,17 +108,25 @@ Map<String, Object?> _unknownFields(
   };
 }
 
+/// The kind of platform an app runs on. An unrecognised value is read as other.
 enum ReportPlatform {
+  /// An Android app.
   android('android'),
+  /// An iOS app.
   ios('ios'),
+  /// A web app in a browser.
   web('web'),
+  /// A desktop app.
   desktop('desktop'),
+  /// Any other platform, and what an unrecognised value is read as.
   other('other');
 
   const ReportPlatform(this.wire);
 
+  /// The value that is sent on the wire.
   final String wire;
 
+  /// Reads a wire value. An unrecognised value is read as `other`.
   static ReportPlatform fromWire(String value) {
     for (final candidate in values) {
       if (candidate.wire == value) {
@@ -129,15 +137,21 @@ enum ReportPlatform {
   }
 }
 
+/// What sort of report it is.
 enum ReportKind {
+  /// A note the person wrote.
   feedback('feedback'),
+  /// A report about an error that stopped the app.
   crash('crash'),
+  /// A report that carries diagnostics.
   diagnostics('diagnostics');
 
   const ReportKind(this.wire);
 
+  /// The value that is sent on the wire.
   final String wire;
 
+  /// Reads a wire value. An unrecognised value throws a `FormatException`.
   static ReportKind fromWire(String value) {
     for (final candidate in values) {
       if (candidate.wire == value) {
@@ -148,17 +162,25 @@ enum ReportKind {
   }
 }
 
+/// Where in the app the feedback sheet was opened from. An unrecognised value is read as other.
 enum EntryPoint {
+  /// Opened from the app's settings.
   settings('settings'),
+  /// Opened from a menu or button.
   menu('menu'),
+  /// Opened after a crash.
   crash('crash'),
+  /// Opened from an item, so the report is about that item.
   item('item'),
+  /// Opened from anywhere else, and what an unrecognised value is read as.
   other('other');
 
   const EntryPoint(this.wire);
 
+  /// The value that is sent on the wire.
   final String wire;
 
+  /// Reads a wire value. An unrecognised value is read as `other`.
   static EntryPoint fromWire(String value) {
     for (final candidate in values) {
       if (candidate.wire == value) {
@@ -169,14 +191,19 @@ enum EntryPoint {
   }
 }
 
+/// What an attachment holds.
 enum AttachmentKind {
+  /// A screenshot image.
   screenshot('screenshot'),
+  /// A diagnostics object.
   diagnostics('diagnostics');
 
   const AttachmentKind(this.wire);
 
+  /// The value that is sent on the wire.
   final String wire;
 
+  /// Reads a wire value. An unrecognised value throws a `FormatException`.
   static AttachmentKind fromWire(String value) {
     for (final candidate in values) {
       if (candidate.wire == value) {
@@ -187,17 +214,25 @@ enum AttachmentKind {
   }
 }
 
+/// How a stored report is getting on, as the server tells it. An unrecognised value is read as unknown.
 enum ReceiptStatus {
+  /// The server has the report and has not published it yet. A client shows it as still being checked.
   queued('queued'),
+  /// The server has the report and is holding it back for now. A client shows it as still being checked.
   held('held'),
+  /// The report is public as an issue, and the reply has its address.
   live('live'),
+  /// The change it led to has been released, and the reply names the version.
   shipped('shipped'),
+  /// The server does not say, and what an unrecognised value is read as. A client shows it as still being checked.
   unknown('unknown');
 
   const ReceiptStatus(this.wire);
 
+  /// The value that is sent on the wire.
   final String wire;
 
+  /// Reads a wire value. An unrecognised value is read as `unknown`.
   static ReceiptStatus fromWire(String value) {
     for (final candidate in values) {
       if (candidate.wire == value) {
@@ -208,7 +243,9 @@ enum ReceiptStatus {
   }
 }
 
+/// The shared core of everything a client sends. Within v1 the schema only grows. A receiver keeps unknown fields and never refuses a report for having them.
 final class Report {
+  /// Creates a `Report`.
   const Report({
     required this.idempotencyKey,
     required this.app,
@@ -235,32 +272,56 @@ final class Report {
     this.extra = const <String, Object?>{},
   });
 
+  /// Chosen once per report on the device. A repeat of the same key is answered with the id already given and stores nothing.
   final String idempotencyKey;
+  /// The app id. Which repository it maps to is server configuration, never part of the contract.
   final String app;
+  /// The version of the app that sent the report.
   final String appVersion;
+  /// The kind of platform the app was running on.
   final ReportPlatform platform;
+  /// What sort of report this is.
   final ReportKind kind;
+  /// UTC, whole seconds.
   final String reportedAt;
+  /// What the person agreed to share with this report.
   final ReportConsent consent;
+  /// The contract version the sender speaks.
   final int schemaVersion;
+  /// The app's build number, when it has one.
   final String? build;
+  /// A short description of the operating system or browser version.
   final String? osVersion;
+  /// A random id made on the device. Never derived from the person.
   final String? installId;
+  /// True when the person did not write this report, so it is an error report sent after they agreed.
   final bool automatic;
+  /// Where in the app the person opened the feedback sheet from.
   final EntryPoint? entryPoint;
+  /// The person's own words. Posted publicly unless keepPrivate is honoured.
   final String? note;
+  /// An optional address for a reply. Never goes into a public issue.
   final String? email;
+  /// The thing in the app the note is about, when the sheet was opened from one. Only its title, or its id when it has no title, appears in the public issue.
   final ReportItem? item;
+  /// The error type of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused.
   final String? exception;
+  /// The stack trace of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused.
   final String? stackTrace;
+  /// A request to keep this one off GitHub. Only honoured for a device the server itself trusts, never because the client says so.
   final bool keepPrivate;
+  /// What the app believed about the device when the note was written. Informational: the server decides for itself.
   final bool trustedDevice;
+  /// Inline screenshots, for senders that make one request. Clients in this kit send each as its own attachment.
   final List<ScreenshotPart>? screenshots;
+  /// Opaque and per app. Only present when the person ticked the box.
   final Map<String, Object?>? diagnostics;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
   final Map<String, Object?> extra;
 
   static const Set<String> _knownFields = {'idempotencyKey', 'app', 'appVersion', 'platform', 'kind', 'reportedAt', 'consent', 'schemaVersion', 'build', 'osVersion', 'installId', 'automatic', 'entryPoint', 'note', 'email', 'item', 'exception', 'stackTrace', 'keepPrivate', 'trustedDevice', 'screenshots', 'diagnostics'};
 
+  /// Reads a `Report` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
   factory Report.fromJson(Map<String, Object?> json) {
     return Report(
       idempotencyKey: _requiredString(json, 'idempotencyKey'),
@@ -289,6 +350,7 @@ final class Report {
     );
   }
 
+  /// The JSON form. Fields kept in `extra` are written back.
   Map<String, Object?> toJson() {
     return <String, Object?>{
       ...extra,
@@ -318,7 +380,9 @@ final class Report {
   }
 }
 
+/// The thing in the app that a note is about, such as a lesson, a recipe or a track.
 final class ReportItem {
+  /// Creates a `ReportItem`.
   const ReportItem({
     this.kind,
     this.id,
@@ -326,13 +390,18 @@ final class ReportItem {
     this.extra = const <String, Object?>{},
   });
 
+  /// What sort of item it is, in the app's own words.
   final String? kind;
+  /// The app's own id for the item.
   final String? id;
+  /// A readable name for the item. It is what the public issue shows when it is present.
   final String? title;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
   final Map<String, Object?> extra;
 
   static const Set<String> _knownFields = {'kind', 'id', 'title'};
 
+  /// Reads a `ReportItem` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
   factory ReportItem.fromJson(Map<String, Object?> json) {
     return ReportItem(
       kind: _optionalString(json, 'kind'),
@@ -342,6 +411,7 @@ final class ReportItem {
     );
   }
 
+  /// The JSON form. Fields kept in `extra` are written back.
   Map<String, Object?> toJson() {
     return <String, Object?>{
       ...extra,
@@ -352,19 +422,25 @@ final class ReportItem {
   }
 }
 
+/// What the person agreed to share. Diagnostics and screenshots are sent only when their box is true.
 final class ReportConsent {
+  /// Creates a `ReportConsent`.
   const ReportConsent({
     required this.diagnostics,
     required this.screenshot,
     this.extra = const <String, Object?>{},
   });
 
+  /// True when the person ticked the box to include diagnostics.
   final bool diagnostics;
+  /// True when the person ticked the box to attach a screenshot.
   final bool screenshot;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
   final Map<String, Object?> extra;
 
   static const Set<String> _knownFields = {'diagnostics', 'screenshot'};
 
+  /// Reads a `ReportConsent` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
   factory ReportConsent.fromJson(Map<String, Object?> json) {
     return ReportConsent(
       diagnostics: _requiredBool(json, 'diagnostics'),
@@ -373,6 +449,7 @@ final class ReportConsent {
     );
   }
 
+  /// The JSON form. Fields kept in `extra` are written back.
   Map<String, Object?> toJson() {
     return <String, Object?>{
       ...extra,
@@ -382,7 +459,9 @@ final class ReportConsent {
   }
 }
 
+/// One screenshot, as the app made it.
 final class ScreenshotPart {
+  /// Creates a `ScreenshotPart`.
   const ScreenshotPart({
     required this.name,
     required this.mimeType,
@@ -392,15 +471,22 @@ final class ScreenshotPart {
     this.extra = const <String, Object?>{},
   });
 
+  /// A file name for the screenshot.
   final String name;
+  /// The media type of the image, such as image/jpeg.
   final String mimeType;
+  /// The image bytes, base64 encoded.
   final String base64;
+  /// The width of the image in pixels.
   final int? width;
+  /// The height of the image in pixels.
   final int? height;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
   final Map<String, Object?> extra;
 
   static const Set<String> _knownFields = {'name', 'mimeType', 'base64', 'width', 'height'};
 
+  /// Reads a `ScreenshotPart` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
   factory ScreenshotPart.fromJson(Map<String, Object?> json) {
     return ScreenshotPart(
       name: _requiredString(json, 'name'),
@@ -412,6 +498,7 @@ final class ScreenshotPart {
     );
   }
 
+  /// The JSON form. Fields kept in `extra` are written back.
   Map<String, Object?> toJson() {
     return <String, Object?>{
       ...extra,
@@ -424,7 +511,9 @@ final class ScreenshotPart {
   }
 }
 
+/// A screenshot or diagnostics sent on its own, after the report it belongs to.
 final class AttachmentUpload {
+  /// Creates a `AttachmentUpload`.
   const AttachmentUpload({
     required this.idempotencyKey,
     required this.reportKey,
@@ -436,17 +525,26 @@ final class AttachmentUpload {
     this.extra = const <String, Object?>{},
   });
 
+  /// Chosen once per attachment on the device. A repeat of the same key is answered with the id already given and stores nothing.
   final String idempotencyKey;
+  /// The idempotency key of the report this belongs to.
   final String reportKey;
+  /// The app id, the same as in the report this belongs to.
   final String app;
+  /// Whether this attachment holds a screenshot or diagnostics.
   final AttachmentKind kind;
+  /// The contract version the sender speaks.
   final int schemaVersion;
+  /// The screenshot, when the kind is screenshot.
   final ScreenshotPart? screenshot;
+  /// The diagnostics, when the kind is diagnostics. Opaque and per app.
   final Map<String, Object?>? diagnostics;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
   final Map<String, Object?> extra;
 
   static const Set<String> _knownFields = {'idempotencyKey', 'reportKey', 'app', 'kind', 'schemaVersion', 'screenshot', 'diagnostics'};
 
+  /// Reads a `AttachmentUpload` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
   factory AttachmentUpload.fromJson(Map<String, Object?> json) {
     return AttachmentUpload(
       idempotencyKey: _requiredString(json, 'idempotencyKey'),
@@ -460,6 +558,7 @@ final class AttachmentUpload {
     );
   }
 
+  /// The JSON form. Fields kept in `extra` are written back.
   Map<String, Object?> toJson() {
     return <String, Object?>{
       ...extra,
@@ -474,19 +573,25 @@ final class AttachmentUpload {
   }
 }
 
+/// The server's answer when it has stored a report or an attachment. A reply counts as accepted only when it is a 2xx whose JSON body has a non-empty string id.
 final class AcceptedReply {
+  /// Creates a `AcceptedReply`.
   const AcceptedReply({
     required this.id,
     this.duplicate = false,
     this.extra = const <String, Object?>{},
   });
 
+  /// The server's id for what it stored.
   final String id;
+  /// True when the server already had this idempotency key and has answered with the id it gave before.
   final bool duplicate;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
   final Map<String, Object?> extra;
 
   static const Set<String> _knownFields = {'id', 'duplicate'};
 
+  /// Reads a `AcceptedReply` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
   factory AcceptedReply.fromJson(Map<String, Object?> json) {
     return AcceptedReply(
       id: _requiredString(json, 'id'),
@@ -495,6 +600,7 @@ final class AcceptedReply {
     );
   }
 
+  /// The JSON form. Fields kept in `extra` are written back.
   Map<String, Object?> toJson() {
     return <String, Object?>{
       ...extra,
@@ -504,19 +610,25 @@ final class AcceptedReply {
   }
 }
 
+/// The server's final no. A 4xx counts as a refusal only when its body is JSON with a string refused field and its status is not one of the statuses the protocol says are never final.
 final class RefusalReply {
+  /// Creates a `RefusalReply`.
   const RefusalReply({
     required this.refused,
     this.detail,
     this.extra = const <String, Object?>{},
   });
 
+  /// A short reason the server cannot accept it.
   final String refused;
+  /// More detail for a person or a log. Optional.
   final String? detail;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
   final Map<String, Object?> extra;
 
   static const Set<String> _knownFields = {'refused', 'detail'};
 
+  /// Reads a `RefusalReply` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
   factory RefusalReply.fromJson(Map<String, Object?> json) {
     return RefusalReply(
       refused: _requiredString(json, 'refused'),
@@ -525,6 +637,7 @@ final class RefusalReply {
     );
   }
 
+  /// The JSON form. Fields kept in `extra` are written back.
   Map<String, Object?> toJson() {
     return <String, Object?>{
       ...extra,
@@ -534,7 +647,9 @@ final class RefusalReply {
   }
 }
 
+/// The server's answer when a client asks how a stored report is getting on.
 final class StatusReply {
+  /// Creates a `StatusReply`.
   const StatusReply({
     required this.status,
     this.issueUrl,
@@ -543,14 +658,20 @@ final class StatusReply {
     this.extra = const <String, Object?>{},
   });
 
+  /// How the report is getting on.
   final ReceiptStatus status;
+  /// The address of the public issue, once there is one.
   final String? issueUrl;
+  /// The number of the public issue on GitHub.
   final int? issueNumber;
+  /// A version number, with or without a leading v.
   final String? shippedIn;
+  /// Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
   final Map<String, Object?> extra;
 
   static const Set<String> _knownFields = {'status', 'issueUrl', 'issueNumber', 'shippedIn'};
 
+  /// Reads a `StatusReply` from decoded JSON. Fields it does not know go to `extra`. Throws a `FormatException` when a known field has the wrong type.
   factory StatusReply.fromJson(Map<String, Object?> json) {
     return StatusReply(
       status: ReceiptStatus.fromWire(_requiredString(json, 'status')),
@@ -561,6 +682,7 @@ final class StatusReply {
     );
   }
 
+  /// The JSON form. Fields kept in `extra` are written back.
   Map<String, Object?> toJson() {
     return <String, Object?>{
       ...extra,
@@ -572,27 +694,50 @@ final class StatusReply {
   }
 }
 
+/// The limits and patterns the report schema sets.
 abstract final class SchemaLimits {
+  /// The pattern `idempotencyKey` must match in a `Report`.
   static const String reportIdempotencyKeyPattern = r'^[A-Za-z0-9._-]{1,128}$';
+  /// The pattern `app` must match in a `Report`.
   static const String reportAppPattern = r'^[a-z0-9][a-z0-9-]{0,62}$';
+  /// The most characters `appVersion` may have in a `Report`.
   static const int reportAppVersionMaxLength = 64;
+  /// The fewest characters `appVersion` may have in a `Report`.
   static const int reportAppVersionMinLength = 1;
+  /// The most characters `build` may have in a `Report`.
   static const int reportBuildMaxLength = 64;
+  /// The most characters `osVersion` may have in a `Report`.
   static const int reportOsVersionMaxLength = 64;
+  /// The most characters `installId` may have in a `Report`.
   static const int reportInstallIdMaxLength = 64;
+  /// The pattern `reportedAt` must match in a `Report`.
   static const String reportReportedAtPattern = r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$';
+  /// The most characters `note` may have in a `Report`.
   static const int reportNoteMaxLength = 4000;
+  /// The most characters `email` may have in a `Report`.
   static const int reportEmailMaxLength = 254;
+  /// The most characters `exception` may have in a `Report`.
   static const int reportExceptionMaxLength = 200;
+  /// The most characters `stackTrace` may have in a `Report`.
   static const int reportStackTraceMaxLength = 100000;
+  /// The most items `screenshots` may hold in a `Report`.
   static const int reportScreenshotsMaxItems = 3;
+  /// The most characters `kind` may have in a `ReportItem`.
   static const int reportItemKindMaxLength = 64;
+  /// The most characters `id` may have in a `ReportItem`.
   static const int reportItemIdMaxLength = 200;
+  /// The most characters `title` may have in a `ReportItem`.
   static const int reportItemTitleMaxLength = 200;
+  /// The most characters `name` may have in a `ScreenshotPart`.
   static const int screenshotPartNameMaxLength = 200;
+  /// The most characters `mimeType` may have in a `ScreenshotPart`.
   static const int screenshotPartMimeTypeMaxLength = 100;
+  /// The pattern `idempotencyKey` must match in a `AttachmentUpload`.
   static const String attachmentUploadIdempotencyKeyPattern = r'^[A-Za-z0-9._-]{1,128}$';
+  /// The pattern `reportKey` must match in a `AttachmentUpload`.
   static const String attachmentUploadReportKeyPattern = r'^[A-Za-z0-9._-]{1,128}$';
+  /// The pattern `app` must match in a `AttachmentUpload`.
   static const String attachmentUploadAppPattern = r'^[a-z0-9][a-z0-9-]{0,62}$';
+  /// The fewest characters `id` may have in a `AcceptedReply`.
   static const int acceptedReplyIdMinLength = 1;
 }

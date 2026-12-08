@@ -1,5 +1,6 @@
 import re
 
+import docs
 from model import PLACEHOLDER, flatten
 from naming import lower_camel, pascal
 
@@ -246,14 +247,25 @@ def serialise_expression(field, variable):
 
 
 def emit_enum(enum):
-    lines = [f"enum {enum.name} {{"]
-    members = [f"  {value}({dart_string(value)})" for value in enum.values]
+    lines = docs.slash_doc(enum.description)
+    lines.append(f"enum {enum.name} {{")
+    members = []
+    for value in enum.values:
+        member = docs.slash_doc(enum.value_descriptions[value], "  ")
+        member.append(f"  {value}({dart_string(value)})")
+        members.append("\n".join(member))
     lines.append(",\n".join(members) + ";")
     lines.append("")
     lines.append(f"  const {enum.name}(this.wire);")
     lines.append("")
+    lines.extend(docs.slash_doc("The value that is sent on the wire.", "  "))
     lines.append("  final String wire;")
     lines.append("")
+    if enum.fallback:
+        reading = f"Reads a wire value. An unrecognised value is read as `{enum.fallback}`."
+    else:
+        reading = "Reads a wire value. An unrecognised value throws a `FormatException`."
+    lines.extend(docs.slash_doc(reading, "  "))
     lines.append(f"  static {enum.name} fromWire(String value) {{")
     lines.append("    for (final candidate in values) {")
     lines.append("      if (candidate.wire == value) {")
@@ -271,7 +283,9 @@ def emit_enum(enum):
 
 def emit_class(cls):
     fields = cls.ordered_fields
-    lines = [f"final class {cls.name} {{"]
+    lines = docs.slash_doc(cls.description)
+    lines.append(f"final class {cls.name} {{")
+    lines.extend(docs.slash_doc(f"Creates a `{cls.name}`.", "  "))
     lines.append(f"  const {cls.name}({{")
     for field in fields:
         if field.required:
@@ -285,12 +299,23 @@ def emit_class(cls):
     lines.append("")
     for field in fields:
         suffix = "?" if field.nullable else ""
+        lines.extend(docs.slash_doc(field.description, "  "))
         lines.append(f"  final {dart_type(field.type)}{suffix} {field.name};")
+    lines.extend(
+        docs.slash_doc(
+            "Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.", "  "
+        )
+    )
     lines.append("  final Map<String, Object?> extra;")
     lines.append("")
     known = ", ".join(dart_string(field.name) for field in fields)
     lines.append(f"  static const Set<String> _knownFields = {{{known}}};")
     lines.append("")
+    reading = (
+        f"Reads a `{cls.name}` from decoded JSON. Fields it does not know go to `extra`. "
+        "Throws a `FormatException` when a known field has the wrong type."
+    )
+    lines.extend(docs.slash_doc(reading, "  "))
     lines.append(f"  factory {cls.name}.fromJson(Map<String, Object?> json) {{")
     lines.append(f"    return {cls.name}(")
     for field in fields:
@@ -299,6 +324,7 @@ def emit_class(cls):
     lines.append("    );")
     lines.append("  }")
     lines.append("")
+    lines.extend(docs.slash_doc("The JSON form. Fields kept in `extra` are written back.", "  "))
     lines.append("  Map<String, Object?> toJson() {")
     lines.append("    return <String, Object?>{")
     lines.append("      ...extra,")
@@ -321,9 +347,11 @@ def constraint_name(constraint):
 
 
 def emit_limits(model):
-    lines = ["abstract final class SchemaLimits {"]
+    lines = docs.slash_doc("The limits and patterns the report schema sets.")
+    lines.append("abstract final class SchemaLimits {")
     for constraint in model.constraints:
         name = constraint_name(constraint)
+        lines.extend(docs.slash_doc(docs.constraint_description(constraint), "  "))
         if constraint.keyword == "pattern":
             if "'" in constraint.value:
                 raise SystemExit("a pattern may not contain a single quote")
@@ -359,10 +387,12 @@ def emit_models(model):
     return "\n\n".join(blocks) + "\n"
 
 
-def emit_constants(class_name, data):
-    lines = [f"abstract final class {class_name} {{"]
+def emit_constants(class_name, class_description, data, contract_docs, source):
+    lines = docs.slash_doc(class_description)
+    lines.append(f"abstract final class {class_name} {{")
     for path, value in flatten(data):
         name = lower_camel(*path)
+        lines.extend(docs.slash_doc(docs.constant_description(contract_docs, source, path), "  "))
         if isinstance(value, bool):
             declared = "bool"
         elif isinstance(value, int):
@@ -378,8 +408,24 @@ def emit_constants(class_name, data):
     return "\n".join(lines)
 
 
-def emit_protocol(protocol, issue):
-    blocks = ["// dart format off", emit_constants("Protocol", protocol), emit_constants("IssueTemplate", issue)]
+def emit_protocol(protocol, issue, contract_docs):
+    blocks = [
+        "// dart format off",
+        emit_constants(
+            "Protocol",
+            "The constants of the protocol: headers, paths, key format, retry and timeout numbers, storage keys and limits.",
+            protocol,
+            contract_docs,
+            "protocol",
+        ),
+        emit_constants(
+            "IssueTemplate",
+            "The constants of the public issue template: the title rules and the text around the note.",
+            issue,
+            contract_docs,
+            "issue",
+        ),
+    ]
     return "\n\n".join(blocks) + "\n"
 
 
@@ -393,9 +439,14 @@ def dart_parameters(placeholders, types):
 def emit_strings(wordings):
     base = wordings[0]
     types = base["placeholders"]
-    interface = ["abstract interface class AudimusStrings {"]
+    interface = docs.slash_doc(
+        "The wording a feedback sheet shows. Every member is one string of the contract, "
+        "and a placeholder in a string is a named parameter."
+    )
+    interface.append("abstract interface class AudimusStrings {")
     for entry in base["entries"]:
         name = lower_camel(*entry["parts"])
+        interface.extend(docs.slash_doc(docs.wording_description(entry), "  "))
         if entry["placeholders"]:
             interface.append(f"  String {name}{dart_parameters(entry['placeholders'], types)};")
         else:
@@ -404,7 +455,10 @@ def emit_strings(wordings):
     blocks = ["// dart format off", "\n".join(interface)]
     for wording in wordings:
         class_name = "AudimusStrings" + pascal(wording["code"])
-        implementation = [f"final class {class_name} implements AudimusStrings {{", f"  const {class_name}();"]
+        implementation = docs.slash_doc(f"The wording for the {wording['locale']} locale.")
+        implementation.append(f"final class {class_name} implements AudimusStrings {{")
+        implementation.extend(docs.slash_doc(f"Creates the {wording['locale']} wording.", "  "))
+        implementation.append(f"  const {class_name}();")
         for entry, base_entry in zip(wording["entries"], base["entries"]):
             name = lower_camel(*entry["parts"])
             template = dart_template(entry["template"])

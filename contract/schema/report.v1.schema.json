@@ -28,23 +28,30 @@
     "app": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
-      "description": "The app id. Which repository it maps to is server configuration, never part of the contract."
+      "description": "The app id. Which repository it maps to is server configuration, never part of the contract.",
+      "x-public": true
     },
     "appVersion": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 64
+      "maxLength": 64,
+      "description": "The version of the app that sent the report.",
+      "x-public": true
     },
     "build": {
       "type": "string",
-      "maxLength": 64
+      "maxLength": 64,
+      "description": "The app's build number, when it has one."
     },
     "platform": {
-      "$ref": "#/$defs/ReportPlatform"
+      "$ref": "#/$defs/ReportPlatform",
+      "description": "The kind of platform the app was running on.",
+      "x-public": true
     },
     "osVersion": {
       "type": "string",
-      "maxLength": 64
+      "maxLength": 64,
+      "description": "A short description of the operating system or browser version."
     },
     "installId": {
       "type": "string",
@@ -52,7 +59,8 @@
       "description": "A random id made on the device. Never derived from the person."
     },
     "kind": {
-      "$ref": "#/$defs/ReportKind"
+      "$ref": "#/$defs/ReportKind",
+      "description": "What sort of report this is."
     },
     "automatic": {
       "type": "boolean",
@@ -60,7 +68,8 @@
       "description": "True when the person did not write this report, so it is an error report sent after they agreed."
     },
     "entryPoint": {
-      "$ref": "#/$defs/EntryPoint"
+      "$ref": "#/$defs/EntryPoint",
+      "description": "Where in the app the person opened the feedback sheet from."
     },
     "reportedAt": {
       "type": "string",
@@ -70,7 +79,8 @@
     "note": {
       "type": "string",
       "maxLength": 4000,
-      "description": "The person's own words. Posted publicly unless keepPrivate is honoured."
+      "description": "The person's own words. Posted publicly unless keepPrivate is honoured.",
+      "x-public": true
     },
     "email": {
       "type": "string",
@@ -78,18 +88,23 @@
       "description": "An optional address for a reply. Never goes into a public issue."
     },
     "item": {
-      "$ref": "#/$defs/ReportItem"
+      "$ref": "#/$defs/ReportItem",
+      "description": "The thing in the app the note is about, when the sheet was opened from one. Only its title, or its id when it has no title, appears in the public issue.",
+      "x-public": true
     },
     "exception": {
       "type": "string",
-      "maxLength": 200
+      "maxLength": 200,
+      "description": "The error type of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused."
     },
     "stackTrace": {
       "type": "string",
-      "maxLength": 100000
+      "maxLength": 100000,
+      "description": "The stack trace of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused."
     },
     "consent": {
-      "$ref": "#/$defs/ReportConsent"
+      "$ref": "#/$defs/ReportConsent",
+      "description": "What the person agreed to share with this report."
     },
     "keepPrivate": {
       "type": "boolean",
@@ -119,32 +134,58 @@
     "ReportPlatform": {
       "type": "string",
       "enum": ["android", "ios", "web", "desktop", "other"],
-      "x-fallback": "other"
+      "x-fallback": "other",
+      "description": "The kind of platform an app runs on. An unrecognised value is read as other.",
+      "x-valueDescriptions": {
+        "android": "An Android app.",
+        "ios": "An iOS app.",
+        "web": "A web app in a browser.",
+        "desktop": "A desktop app.",
+        "other": "Any other platform, and what an unrecognised value is read as."
+      }
     },
     "ReportKind": {
       "type": "string",
-      "enum": ["feedback", "crash", "diagnostics"]
+      "enum": ["feedback", "crash", "diagnostics"],
+      "description": "What sort of report it is.",
+      "x-valueDescriptions": {
+        "feedback": "A note the person wrote.",
+        "crash": "A report about an error that stopped the app.",
+        "diagnostics": "A report that carries diagnostics."
+      }
     },
     "EntryPoint": {
       "type": "string",
       "enum": ["settings", "menu", "crash", "item", "other"],
-      "x-fallback": "other"
+      "x-fallback": "other",
+      "description": "Where in the app the feedback sheet was opened from. An unrecognised value is read as other.",
+      "x-valueDescriptions": {
+        "settings": "Opened from the app's settings.",
+        "menu": "Opened from a menu or button.",
+        "crash": "Opened after a crash.",
+        "item": "Opened from an item, so the report is about that item.",
+        "other": "Opened from anywhere else, and what an unrecognised value is read as."
+      }
     },
     "ReportItem": {
       "type": "object",
       "additionalProperties": true,
+      "description": "The thing in the app that a note is about, such as a lesson, a recipe or a track.",
       "properties": {
         "kind": {
           "type": "string",
-          "maxLength": 64
+          "maxLength": 64,
+          "description": "What sort of item it is, in the app's own words."
         },
         "id": {
           "type": "string",
-          "maxLength": 200
+          "maxLength": 200,
+          "description": "The app's own id for the item."
         },
         "title": {
           "type": "string",
-          "maxLength": 200
+          "maxLength": 200,
+          "description": "A readable name for the item. It is what the public issue shows when it is present."
         }
       }
     },
@@ -152,12 +193,15 @@
       "type": "object",
       "additionalProperties": true,
       "required": ["diagnostics", "screenshot"],
+      "description": "What the person agreed to share. Diagnostics and screenshots are sent only when their box is true.",
       "properties": {
         "diagnostics": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "True when the person ticked the box to include diagnostics."
         },
         "screenshot": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "True when the person ticked the box to attach a screenshot."
         }
       }
     },
@@ -165,42 +209,56 @@
       "type": "object",
       "additionalProperties": true,
       "required": ["name", "mimeType", "base64"],
+      "description": "One screenshot, as the app made it.",
       "properties": {
         "name": {
           "type": "string",
-          "maxLength": 200
+          "maxLength": 200,
+          "description": "A file name for the screenshot."
         },
         "mimeType": {
           "type": "string",
-          "maxLength": 100
+          "maxLength": 100,
+          "description": "The media type of the image, such as image/jpeg."
         },
         "width": {
-          "type": "integer"
+          "type": "integer",
+          "description": "The width of the image in pixels."
         },
         "height": {
-          "type": "integer"
+          "type": "integer",
+          "description": "The height of the image in pixels."
         },
         "base64": {
-          "type": "string"
+          "type": "string",
+          "description": "The image bytes, base64 encoded."
         }
       }
     },
     "AttachmentKind": {
       "type": "string",
-      "enum": ["screenshot", "diagnostics"]
+      "enum": ["screenshot", "diagnostics"],
+      "description": "What an attachment holds.",
+      "x-valueDescriptions": {
+        "screenshot": "A screenshot image.",
+        "diagnostics": "A diagnostics object."
+      }
     },
     "AttachmentUpload": {
       "type": "object",
       "additionalProperties": true,
       "required": ["idempotencyKey", "reportKey", "app", "kind"],
+      "description": "A screenshot or diagnostics sent on its own, after the report it belongs to.",
       "properties": {
         "schemaVersion": {
           "type": "integer",
-          "default": 1
+          "default": 1,
+          "description": "The contract version the sender speaks."
         },
         "idempotencyKey": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9._-]{1,128}$"
+          "pattern": "^[A-Za-z0-9._-]{1,128}$",
+          "description": "Chosen once per attachment on the device. A repeat of the same key is answered with the id already given and stores nothing."
         },
         "reportKey": {
           "type": "string",
@@ -209,17 +267,21 @@
         },
         "app": {
           "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "description": "The app id, the same as in the report this belongs to."
         },
         "kind": {
-          "$ref": "#/$defs/AttachmentKind"
+          "$ref": "#/$defs/AttachmentKind",
+          "description": "Whether this attachment holds a screenshot or diagnostics."
         },
         "screenshot": {
-          "$ref": "#/$defs/ScreenshotPart"
+          "$ref": "#/$defs/ScreenshotPart",
+          "description": "The screenshot, when the kind is screenshot."
         },
         "diagnostics": {
           "type": "object",
-          "additionalProperties": true
+          "additionalProperties": true,
+          "description": "The diagnostics, when the kind is diagnostics. Opaque and per app."
         }
       }
     },
@@ -227,14 +289,17 @@
       "type": "object",
       "additionalProperties": true,
       "required": ["id"],
+      "description": "The server's answer when it has stored a report or an attachment. A reply counts as accepted only when it is a 2xx whose JSON body has a non-empty string id.",
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "The server's id for what it stored."
         },
         "duplicate": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "True when the server already had this idempotency key and has answered with the id it gave before."
         }
       }
     },
@@ -242,33 +307,48 @@
       "type": "object",
       "additionalProperties": true,
       "required": ["refused"],
+      "description": "The server's final no. A 4xx counts as a refusal only when its body is JSON with a string refused field and its status is not one of the statuses the protocol says are never final.",
       "properties": {
         "refused": {
-          "type": "string"
+          "type": "string",
+          "description": "A short reason the server cannot accept it."
         },
         "detail": {
-          "type": "string"
+          "type": "string",
+          "description": "More detail for a person or a log. Optional."
         }
       }
     },
     "ReceiptStatus": {
       "type": "string",
       "enum": ["queued", "held", "live", "shipped", "unknown"],
-      "x-fallback": "unknown"
+      "x-fallback": "unknown",
+      "description": "How a stored report is getting on, as the server tells it. An unrecognised value is read as unknown.",
+      "x-valueDescriptions": {
+        "queued": "The server has the report and has not published it yet. A client shows it as still being checked.",
+        "held": "The server has the report and is holding it back for now. A client shows it as still being checked.",
+        "live": "The report is public as an issue, and the reply has its address.",
+        "shipped": "The change it led to has been released, and the reply names the version.",
+        "unknown": "The server does not say, and what an unrecognised value is read as. A client shows it as still being checked."
+      }
     },
     "StatusReply": {
       "type": "object",
       "additionalProperties": true,
       "required": ["status"],
+      "description": "The server's answer when a client asks how a stored report is getting on.",
       "properties": {
         "status": {
-          "$ref": "#/$defs/ReceiptStatus"
+          "$ref": "#/$defs/ReceiptStatus",
+          "description": "How the report is getting on."
         },
         "issueUrl": {
-          "type": "string"
+          "type": "string",
+          "description": "The address of the public issue, once there is one."
         },
         "issueNumber": {
-          "type": "integer"
+          "type": "integer",
+          "description": "The number of the public issue on GitHub."
         },
         "shippedIn": {
           "type": "string",

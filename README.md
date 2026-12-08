@@ -25,8 +25,9 @@ The pieces:
   wording shown to people, the GitHub issue layout, and a conformance kit of
   shared test vectors and scenarios. Everything else is built from it.
 - **A generator** in `tools/gen/`: turns the contract into types, strings and
-  constants for Dart, TypeScript, Kotlin and Python, and fails the build if the
-  generated code ever drifts from the contract.
+  constants for Dart, TypeScript, Kotlin and Python, with doc comments taken
+  from the contract, writes the protocol page in `docs/`, and fails the build if
+  the generated code ever drifts from the contract.
 - **A Dart client** in `clients/dart/`: pure Dart, no platform code. It writes
   notes to disk first and keeps each one until the server accepts it or refuses
   it for good.
@@ -81,8 +82,26 @@ proves it behaves the same way. They are plain JSON, so a client in any language
 can run them. Today CI runs every vector against the Python reference as well as
 the Dart client (the `contract` job runs `generate.py --check`, which runs
 `reference.check_vectors`), and every scenario against the Dart client. The
-TypeScript and Kotlin output is generated and checked for drift, and will run
-them when those clients are built.
+TypeScript and Kotlin output is generated, checked for drift and type-checked,
+and will run them when those clients are built. The kit also holds cases that
+must fail, so a runner that stops failing is noticed.
+
+`docs/protocol.md` describes the endpoints, objects and constants in plain
+words. It is generated from the contract, so do not edit it by hand.
+
+### Trying a client by hand
+
+`tools/dev_server/dev_server.py` is a small server for the client protocol that
+needs only Python 3. It accepts reports and attachments, answers status requests
+and prints what it receives, keeping everything in memory:
+
+```sh
+python3 tools/dev_server/dev_server.py --port 8787
+```
+
+Point a client's `endpoint` at `http://127.0.0.1:8787`. The options for a fixed
+receipt status, failing the first posts and refusing reports are listed by
+`--help` and described in `clients/dart/README.md`.
 
 ## Using it
 

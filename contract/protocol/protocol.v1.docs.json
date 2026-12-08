@@ -1,0 +1,144 @@
+{
+  "summary": "A client sends reports and attachments to a server over HTTP and asks how a report is getting on. Every request that stores something carries an idempotency key, so a request that is repeated after a lost reply stores nothing twice. Only the server can refuse a report for good, and it does so in one documented way. Every other reply, or no reply at all, means the client keeps what it has and tries again later.",
+  "groups": {
+    "headers": "The names of the HTTP headers the protocol uses.",
+    "mediaTypes": "The media types of request and reply bodies.",
+    "encodings": "The body encodings a client may use.",
+    "paths": "The paths a server serves, relative to its endpoint.",
+    "idempotencyKey": "How the keys that make repeats safe are made.",
+    "accepted": "The fields of an accepted reply.",
+    "refusal": "How a server refuses a report for good.",
+    "retry": "How a client backs off and when it stops a pass.",
+    "timeout": "How long a client waits for a reply.",
+    "storage": "The keys and sizes a client uses in the store it is given.",
+    "github": "The public GitHub link a client can pre-fill.",
+    "supportLink": "The rule for a link an app may open for a person.",
+    "log": "The client's in-memory log buffer.",
+    "emoji": "The tables that decide what counts as an emoji in wording."
+  },
+  "constants": {
+    "version": "The protocol version this file describes.",
+    "headers.idempotencyKey": "The request header that carries the idempotency key. The server answers a repeat of a key with the id it already gave.",
+    "headers.contentType": "The header that names the media type of a body.",
+    "headers.contentEncoding": "The header that says a request body is compressed. It is optional.",
+    "headers.retryAfter": "The reply header that asks a client to wait before trying again. A wait longer than the backoff the client would use on its own wins.",
+    "mediaTypes.json": "The media type of every request and reply body.",
+    "encodings.gzip": "The name of the optional compression. A client applies it when it has been given an encoder.",
+    "paths.reports": "Where a client sends a report.",
+    "paths.attachments": "Where a client sends an attachment.",
+    "paths.reportStatus": "Where a client asks how a stored report is getting on. The id is the one the server gave when it accepted the report.",
+    "idempotencyKey.prefix": "What every key a client makes starts with.",
+    "idempotencyKey.randomLength": "How many random characters follow the prefix.",
+    "idempotencyKey.alphabet": "The characters the random part is made from. It leaves out i, l, o and u so a key is easy to read aloud.",
+    "idempotencyKey.screenshotSuffix": "Put after a report's key, then the number of the screenshot, to make that screenshot's key.",
+    "idempotencyKey.diagnosticsSuffix": "Put after a report's key to make the key of its diagnostics.",
+    "accepted.idField": "The field of an accepted reply that holds the id.",
+    "accepted.duplicateField": "The field of an accepted reply that is true when the server had seen the key before.",
+    "refusal.field": "The field of a refusal that holds the reason. A 4xx is final only when its JSON body has this field as a string.",
+    "refusal.neverFinalStatuses": "Statuses that are never a final refusal, even with a JSON body: not found, request timeout, too early and too many requests.",
+    "retry.backoffBaseSeconds": "The wait after a first failure. It doubles with each further failure.",
+    "retry.backoffMaxSeconds": "The longest the wait grows to.",
+    "retry.stopAfterConsecutiveFailures": "How many failures in a row end a send pass.",
+    "retry.passBudgetSeconds": "How long one send pass may run before it stops.",
+    "timeout.baseSeconds": "The request timeout before any allowance for the size of the body.",
+    "timeout.bytesPerSecond": "The upload speed the timeout assumes. One second is added for every this many bytes of body.",
+    "timeout.minSeconds": "The shortest request timeout.",
+    "timeout.maxSeconds": "The longest request timeout.",
+    "storage.outboxPrefix": "The start of the store key of every item waiting to be sent.",
+    "storage.receipts": "The store key that holds the person's receipts.",
+    "storage.diagnosticsChoice": "The store key that remembers whether the diagnostics box was ticked last time.",
+    "storage.crashChoice": "The store key that holds the choice about sending crash reports automatically.",
+    "storage.receiptsKeep": "How many receipts a client keeps, newest first.",
+    "github.newIssueUrl": "The address of GitHub's new issue page. The repo is owner and name, joined by a slash.",
+    "github.titleParam": "The query parameter that carries the issue title.",
+    "github.bodyParam": "The query parameter that carries the issue body.",
+    "github.maxUrlLength": "The longest pre-filled link a client builds, in characters. The note is trimmed to fit.",
+    "supportLink.prefix": "What a usable link must start with, in any letter case.",
+    "supportLink.remainderPattern": "What must follow the prefix: a host, an optional port, then an optional path, query or fragment with no whitespace or control character.",
+    "log.capacity": "How many lines the log buffer keeps. The oldest go first.",
+    "log.maxLineLength": "The longest a log line may be, in code points, before it is cut.",
+    "log.mergeWindow": "How many of the newest lines are searched for a repeat to merge into.",
+    "emoji.astralStart": "The first code point from which every code point is read as an emoji.",
+    "emoji.variationSelector": "The code point that asks for the emoji form of a symbol.",
+    "emoji.zeroWidthJoiner": "The code point that joins emoji into one.",
+    "emoji.keycapMark": "The code point that ends a keycap emoji.",
+    "emoji.keycapBases": "The characters that can start a keycap emoji.",
+    "emoji.symbolRanges": "Pairs of first and last code points of symbols that are an emoji only when a variation selector follows.",
+    "emoji.defaultRanges": "Pairs of first and last code points that are an emoji on their own."
+  },
+  "endpoints": [
+    {
+      "name": "Send a report",
+      "method": "POST",
+      "path": "reports",
+      "request": "Report",
+      "headers": ["idempotencyKey", "contentType", "contentEncoding"],
+      "description": "Stores one report. The body is a report in canonical JSON, optionally gzip compressed. The idempotency key header carries the report's own key.",
+      "replies": [
+        { "when": "Stored, or already stored under this key", "status": "2xx", "body": "AcceptedReply" },
+        { "when": "Refused for good", "status": "4xx", "body": "RefusalReply" }
+      ]
+    },
+    {
+      "name": "Send an attachment",
+      "method": "POST",
+      "path": "attachments",
+      "request": "AttachmentUpload",
+      "headers": ["idempotencyKey", "contentType", "contentEncoding"],
+      "description": "Stores one screenshot or one set of diagnostics for a report. A client sends it only after the server has accepted the report. The idempotency key header carries the attachment's own key.",
+      "replies": [
+        { "when": "Stored, or already stored under this key", "status": "2xx", "body": "AcceptedReply" },
+        { "when": "Refused for good", "status": "4xx", "body": "RefusalReply" }
+      ]
+    },
+    {
+      "name": "Ask how a report is getting on",
+      "method": "GET",
+      "path": "reportStatus",
+      "request": null,
+      "headers": [],
+      "description": "Tells a client whether a stored report has become a public issue, and whether the change it led to has shipped. A client asks when the person opens the list of their notes.",
+      "replies": [
+        { "when": "The server knows the report", "status": "2xx", "body": "StatusReply" },
+        { "when": "The server does not know the report yet", "status": "404", "body": null }
+      ]
+    }
+  ],
+  "outcomes": [
+    {
+      "reply": "A 2xx whose JSON body has a non-empty string id",
+      "outcome": "Accepted",
+      "client": "The saved copy is deleted."
+    },
+    {
+      "reply": "A 2xx without such an id, such as a sign-in page or a proxy's OK",
+      "outcome": "Not yet",
+      "client": "The item is kept and tried again."
+    },
+    {
+      "reply": "A redirect, or a 5xx",
+      "outcome": "Not yet",
+      "client": "The item is kept and tried again."
+    },
+    {
+      "reply": "A {neverFinalStatuses}, whatever the body",
+      "outcome": "Not yet",
+      "client": "The item is kept and tried again."
+    },
+    {
+      "reply": "Any other 4xx whose body is JSON with a string refused field",
+      "outcome": "Refused",
+      "client": "The item is dropped, and so are the attachments that waited for a refused report. The person is told it was not accepted."
+    },
+    {
+      "reply": "Any other 4xx without such a body, such as an HTML 413 from a proxy",
+      "outcome": "Not yet",
+      "client": "The item is kept and tried again."
+    },
+    {
+      "reply": "No reply, a timeout, or no connection",
+      "outcome": "Not yet",
+      "client": "The item is kept and tried again. No connection is counted apart from real attempts and sets no backoff."
+    }
+  ]
+}

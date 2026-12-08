@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scenario.schema.json",
+  "title": "Scenario",
+  "description": "A scripted history between a client and a fake server on a fake clock. A scenario with a key, an op or a script item that this schema does not list is malformed, and a runner must fail it rather than skip what it does not understand.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "steps"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A statement of the behaviour the scenario proves."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why the behaviour matters to a person."
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/Step" },
+      "description": "The steps, run in order."
+    }
+  },
+  "$defs": {
+    "Step": {
+      "description": "One step. The op says which.",
+      "oneOf": [
+        { "$ref": "#/$defs/SubmitStep" },
+        { "$ref": "#/$defs/AdvanceStep" },
+        { "$ref": "#/$defs/NetworkStep" },
+        { "$ref": "#/$defs/ServerStep" },
+        { "$ref": "#/$defs/DrainStep" },
+        { "$ref": "#/$defs/RestartStep" },
+        { "$ref": "#/$defs/ExpectStep" }
+      ]
+    },
+    "SubmitStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "note"],
+      "properties": {
+        "op": { "const": "submit" },
+        "note": { "type": "string" },
+        "label": { "type": "string", "minLength": 1 },
+        "screenshots": { "type": "integer", "minimum": 0 },
+        "diagnostics": { "type": "boolean" }
+      }
+    },
+    "AdvanceStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "seconds"],
+      "properties": {
+        "op": { "const": "advance" },
+        "seconds": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "NetworkStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "online"],
+      "properties": {
+        "op": { "const": "network" },
+        "online": { "type": "boolean" }
+      }
+    },
+    "ServerStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "script"],
+      "properties": {
+        "op": { "const": "server" },
+        "script": { "type": "array", "items": { "$ref": "#/$defs/ScriptItem" } }
+      }
+    },
+    "DrainStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "trigger"],
+      "properties": {
+        "op": { "const": "drain" },
+        "trigger": { "enum": ["launch", "tap", "background", "networkRestored", "afterSend"] },
+        "repeat": { "type": "integer", "minimum": 1 },
+        "expect": { "$ref": "#/$defs/DrainExpect" }
+      }
+    },
+    "RestartStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "op": { "const": "restart" }
+      }
+    },
+    "ExpectStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "op": { "const": "expect" },
+        "outbox": { "type": "integer", "minimum": 0 },
+        "serverReports": { "type": "integer", "minimum": 0 },
+        "serverAttachments": { "type": "integer", "minimum": 0 },
+        "requests": { "type": "integer", "minimum": 0 },
+        "requestOrder": { "type": "array", "items": { "type": "string" } },
+        "outboxAttempts": { "type": "array", "items": { "$ref": "#/$defs/OutboxAttempts" } },
+        "receipts": {
+          "type": "array",
+          "items": { "enum": ["waiting", "checking", "live", "shipped", "refused"] }
+        }
+      }
+    },
+    "OutboxAttempts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "attempts", "offlineAttempts"],
+      "properties": {
+        "kind": { "enum": ["note", "screenshot", "diagnostics"] },
+        "attempts": { "type": "integer", "minimum": 0 },
+        "offlineAttempts": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "DrainExpect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stop": { "enum": ["finished", "offline", "noSignal", "budget", "alreadyRunning"] },
+        "accepted": { "type": "integer", "minimum": 0 },
+        "refused": { "type": "integer", "minimum": 0 },
+        "retryLater": { "type": "integer", "minimum": 0 },
+        "remaining": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ScriptItem": {
+      "description": "One scripted server behaviour, used once or times times in a row.",
+      "oneOf": [
+        { "$ref": "#/$defs/AcceptButLoseReply" },
+        { "$ref": "#/$defs/Respond" },
+        { "$ref": "#/$defs/Throw" }
+      ]
+    },
+    "AcceptButLoseReply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["acceptButLoseReply"],
+      "properties": {
+        "acceptButLoseReply": { "const": true },
+        "times": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "Respond": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["respond"],
+      "properties": {
+        "respond": { "$ref": "#/$defs/Response" },
+        "times": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "Response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+        "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+        "body": { "type": "string" }
+      }
+    },
+    "Throw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["throw"],
+      "properties": {
+        "throw": { "enum": ["offline", "timeout"] },
+        "times": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import docs
 from model import PLACEHOLDER, flatten
 from naming import lower_camel, pascal, upper_snake
 
@@ -68,8 +69,25 @@ def kotlin_type(type_ref):
 
 
 def emit_enum(enum):
-    members = ",\n".join(f"    {upper_snake(value)}({kotlin_string(value)})" for value in enum.values)
-    lines = [f"enum class {enum.name}(val wire: String) {{", members + ";", "", "    companion object {"]
+    members = []
+    for value in enum.values:
+        member = docs.star_doc(enum.value_descriptions[value], "    ")
+        member.append(f"    {upper_snake(value)}({kotlin_string(value)})")
+        members.append("\n".join(member))
+    lines = docs.star_doc(enum.description)
+    lines.extend(
+        [
+            f"enum class {enum.name}(val wire: String) {{",
+            ",\n".join(members) + ";",
+            "",
+            "    companion object {",
+        ]
+    )
+    if enum.fallback:
+        reading = f"Reads a wire value. An unrecognised value is read as `{upper_snake(enum.fallback)}`."
+    else:
+        reading = "Reads a wire value. An unrecognised value throws an `IllegalArgumentException`."
+    lines.extend(docs.star_doc(reading, "        "))
     lines.append(f"        fun fromWire(value: String): {enum.name} {{")
     lines.append("            for (candidate in values()) {")
     lines.append("                if (candidate.wire == value) {")
@@ -87,7 +105,10 @@ def emit_enum(enum):
 
 
 def emit_class(cls):
-    lines = [f"data class {cls.name}("]
+    properties = "\n".join(f"@property {field.name} {field.description}" for field in cls.ordered_fields)
+    properties += "\n@property extra Fields the contract does not know yet. They are kept, so a newer sender's data is not lost."
+    lines = docs.star_doc(f"{cls.description}\n\n{properties}")
+    lines.append(f"data class {cls.name}(")
     for field in cls.ordered_fields:
         declared = kotlin_type(field.type)
         if field.required:
@@ -105,9 +126,11 @@ def emit_models(model):
     blocks = [f"package {PACKAGE}"]
     blocks.extend(emit_enum(enum) for enum in model.enums)
     blocks.extend(emit_class(cls) for cls in model.classes)
-    limits = ["object SchemaLimits {"]
+    limits = docs.star_doc("The limits and patterns the report schema sets.")
+    limits.append("object SchemaLimits {")
     for constraint in model.constraints:
         name = upper_snake(constraint.owner, constraint.field, constraint.keyword)
+        limits.extend(docs.star_doc(docs.constraint_description(constraint), "    "))
         if constraint.keyword == "pattern":
             limits.append(f"    const val {name} = {kotlin_string(constraint.value)}")
         else:
@@ -117,10 +140,12 @@ def emit_models(model):
     return "\n\n".join(blocks) + "\n"
 
 
-def emit_constants(name, data):
-    lines = [f"object {name} {{"]
+def emit_constants(name, class_description, data, contract_docs, source):
+    lines = docs.star_doc(class_description)
+    lines.append(f"object {name} {{")
     for path, value in flatten(data):
         constant = upper_snake(*path)
+        lines.extend(docs.star_doc(docs.constant_description(contract_docs, source, path), "    "))
         if isinstance(value, list):
             lines.append(f"    val {constant} = {kotlin_value(value)}")
         else:
@@ -129,17 +154,38 @@ def emit_constants(name, data):
     return "\n".join(lines)
 
 
-def emit_protocol(protocol, issue):
-    blocks = [f"package {PACKAGE}", emit_constants("Protocol", protocol), emit_constants("IssueTemplate", issue)]
+def emit_protocol(protocol, issue, contract_docs):
+    blocks = [
+        f"package {PACKAGE}",
+        emit_constants(
+            "Protocol",
+            "The constants of the protocol: headers, paths, key format, retry and timeout numbers, storage keys and limits.",
+            protocol,
+            contract_docs,
+            "protocol",
+        ),
+        emit_constants(
+            "IssueTemplate",
+            "The constants of the public issue template: the title rules and the text around the note.",
+            issue,
+            contract_docs,
+            "issue",
+        ),
+    ]
     return "\n\n".join(blocks) + "\n"
 
 
 def emit_strings(wordings):
     base = wordings[0]
     types = base["placeholders"]
-    interface = ["interface AudimusStrings {"]
+    interface = docs.star_doc(
+        "The wording a feedback sheet shows. Every member is one string of the contract, "
+        "and a placeholder in a string is a named parameter."
+    )
+    interface.append("interface AudimusStrings {")
     for entry in base["entries"]:
         name = lower_camel(*entry["parts"])
+        interface.extend(docs.star_doc(docs.wording_description(entry), "    "))
         if entry["placeholders"]:
             params = ", ".join(f"{p}: {PLACEHOLDER_TYPES[types[p]]}" for p in entry["placeholders"])
             interface.append(f"    fun {name}({params}): String")
@@ -148,7 +194,8 @@ def emit_strings(wordings):
     interface.append("}")
     blocks = [f"package {PACKAGE}", "\n".join(interface)]
     for wording in wordings:
-        implementation = [f"object AudimusStrings{pascal(wording['code'])} : AudimusStrings {{"]
+        implementation = docs.star_doc(f"The wording for the {wording['locale']} locale.")
+        implementation.append(f"object AudimusStrings{pascal(wording['code'])} : AudimusStrings {{")
         for entry, base_entry in zip(wording["entries"], base["entries"]):
             name = lower_camel(*entry["parts"])
             template = kotlin_template(entry["template"])

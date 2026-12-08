@@ -1,0 +1,9 @@
+{
+  "name": "an unknown script item",
+  "description": "The script item names respnod, not respond. A fake server that ignores an item it does not know would accept the request instead, so a runner must fail this.",
+  "steps": [
+    { "op": "submit", "note": "Answered by nothing" },
+    { "op": "server", "script": [{ "respnod": { "status": 500 } }] },
+    { "op": "drain", "trigger": "tap", "expect": { "retryLater": 1 } }
+  ]
+}

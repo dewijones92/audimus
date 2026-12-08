@@ -1,0 +1,14 @@
+{
+  "name": "claims a refusal for a server error",
+  "description": "A 503 keeps the note and tries again later, but the scenario says it was refused. A runner that does not compare the pass result must fail this.",
+  "steps": [
+    { "op": "submit", "note": "Kept, not refused" },
+    {
+      "op": "server",
+      "script": [
+        { "respond": { "status": 503, "headers": { "Content-Type": "text/html" }, "body": "<html>Unavailable</html>" } }
+      ]
+    },
+    { "op": "drain", "trigger": "tap", "expect": { "refused": 1, "remaining": 0 } }
+  ]
+}

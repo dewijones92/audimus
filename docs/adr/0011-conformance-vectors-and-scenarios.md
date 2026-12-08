@@ -26,6 +26,8 @@ cannot prove that.
   and every scenario in the Dart client only. The TypeScript and Kotlin output is
   generated and checked for drift, and will run the kit when those clients are
   built.
+- The kit is itself tested: see
+  [ADR 15](0015-conformance-files-are-validated-and-must-fail-cases-are-kept.md).
 - A new client is finished when it passes the kit.
 - A behaviour change starts with a vector or a scenario, then the reference,
   then the clients.

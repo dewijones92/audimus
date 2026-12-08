@@ -220,12 +220,23 @@ def load_generated_models():
     return module
 
 
-def vectors(name):
-    return json.loads((VECTORS / name).read_text(encoding="utf-8"))
+class AbsentVectors(dict):
+    def __missing__(self, key):
+        return []
 
 
-def check_vectors():
+def read_vectors(name, directory=VECTORS):
+    path = directory / name
+    if directory != VECTORS and not path.exists():
+        return AbsentVectors()
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def check_vectors(directory=VECTORS):
     failures = []
+
+    def vectors(name):
+        return read_vectors(name, directory)
 
     def expect(label, actual, wanted):
         if actual != wanted:

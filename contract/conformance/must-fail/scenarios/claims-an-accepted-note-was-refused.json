@@ -1,0 +1,9 @@
+{
+  "name": "claims an accepted note was refused",
+  "description": "The server accepts the note, so its receipt reads as being checked, but the scenario says it was refused. A runner that does not compare receipts must fail this.",
+  "steps": [
+    { "op": "submit", "note": "Accepted without fuss" },
+    { "op": "drain", "trigger": "tap", "expect": { "stop": "finished", "accepted": 1, "remaining": 0 } },
+    { "op": "expect", "receipts": ["refused"] }
+  ]
+}

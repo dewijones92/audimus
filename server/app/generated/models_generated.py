@@ -23,10 +23,17 @@ def _unknown(data, known):
 
 
 class ReportPlatform(str, Enum):
+    """The kind of platform an app runs on. An unrecognised value is read as other."""
+
+    #: An Android app.
     ANDROID = "android"
+    #: An iOS app.
     IOS = "ios"
+    #: A web app in a browser.
     WEB = "web"
+    #: A desktop app.
     DESKTOP = "desktop"
+    #: Any other platform, and what an unrecognised value is read as.
     OTHER = "other"
 
     @classmethod
@@ -38,8 +45,13 @@ class ReportPlatform(str, Enum):
 
 
 class ReportKind(str, Enum):
+    """What sort of report it is."""
+
+    #: A note the person wrote.
     FEEDBACK = "feedback"
+    #: A report about an error that stopped the app.
     CRASH = "crash"
+    #: A report that carries diagnostics.
     DIAGNOSTICS = "diagnostics"
 
     @classmethod
@@ -51,10 +63,17 @@ class ReportKind(str, Enum):
 
 
 class EntryPoint(str, Enum):
+    """Where in the app the feedback sheet was opened from. An unrecognised value is read as other."""
+
+    #: Opened from the app's settings.
     SETTINGS = "settings"
+    #: Opened from a menu or button.
     MENU = "menu"
+    #: Opened after a crash.
     CRASH = "crash"
+    #: Opened from an item, so the report is about that item.
     ITEM = "item"
+    #: Opened from anywhere else, and what an unrecognised value is read as.
     OTHER = "other"
 
     @classmethod
@@ -66,7 +85,11 @@ class EntryPoint(str, Enum):
 
 
 class AttachmentKind(str, Enum):
+    """What an attachment holds."""
+
+    #: A screenshot image.
     SCREENSHOT = "screenshot"
+    #: A diagnostics object.
     DIAGNOSTICS = "diagnostics"
 
     @classmethod
@@ -78,10 +101,17 @@ class AttachmentKind(str, Enum):
 
 
 class ReceiptStatus(str, Enum):
+    """How a stored report is getting on, as the server tells it. An unrecognised value is read as unknown."""
+
+    #: The server has the report and has not published it yet. A client shows it as still being checked.
     QUEUED = "queued"
+    #: The server has the report and is holding it back for now. A client shows it as still being checked.
     HELD = "held"
+    #: The report is public as an issue, and the reply has its address.
     LIVE = "live"
+    #: The change it led to has been released, and the reply names the version.
     SHIPPED = "shipped"
+    #: The server does not say, and what an unrecognised value is read as. A client shows it as still being checked.
     UNKNOWN = "unknown"
 
     @classmethod
@@ -94,6 +124,34 @@ class ReceiptStatus(str, Enum):
 
 @dataclass(frozen=True)
 class Report:
+    """The shared core of everything a client sends. Within v1 the schema only grows. A receiver keeps unknown fields and never refuses a report for having them.
+
+    Attributes:
+        idempotency_key: Chosen once per report on the device. A repeat of the same key is answered with the id already given and stores nothing.
+        app: The app id. Which repository it maps to is server configuration, never part of the contract.
+        app_version: The version of the app that sent the report.
+        platform: The kind of platform the app was running on.
+        kind: What sort of report this is.
+        reported_at: UTC, whole seconds.
+        consent: What the person agreed to share with this report.
+        schema_version: The contract version the sender speaks.
+        build: The app's build number, when it has one.
+        os_version: A short description of the operating system or browser version.
+        install_id: A random id made on the device. Never derived from the person.
+        automatic: True when the person did not write this report, so it is an error report sent after they agreed.
+        entry_point: Where in the app the person opened the feedback sheet from.
+        note: The person's own words. Posted publicly unless keepPrivate is honoured.
+        email: An optional address for a reply. Never goes into a public issue.
+        item: The thing in the app the note is about, when the sheet was opened from one. Only its title, or its id when it has no title, appears in the public issue.
+        exception: The error type of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused.
+        stack_trace: The stack trace of a crash. Clients cut it to this limit before saving, so a long value never gets a report refused.
+        keep_private: A request to keep this one off GitHub. Only honoured for a device the server itself trusts, never because the client says so.
+        trusted_device: What the app believed about the device when the note was written. Informational: the server decides for itself.
+        screenshots: Inline screenshots, for senders that make one request. Clients in this kit send each as its own attachment.
+        diagnostics: Opaque and per app. Only present when the person ticked the box.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
     idempotency_key: str
     app: str
     app_version: str
@@ -188,6 +246,15 @@ class Report:
 
 @dataclass(frozen=True)
 class ReportItem:
+    """The thing in the app that a note is about, such as a lesson, a recipe or a track.
+
+    Attributes:
+        kind: What sort of item it is, in the app's own words.
+        id: The app's own id for the item.
+        title: A readable name for the item. It is what the public issue shows when it is present.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
     kind: Optional[str] = None
     id: Optional[str] = None
     title: Optional[str] = None
@@ -217,6 +284,14 @@ class ReportItem:
 
 @dataclass(frozen=True)
 class ReportConsent:
+    """What the person agreed to share. Diagnostics and screenshots are sent only when their box is true.
+
+    Attributes:
+        diagnostics: True when the person ticked the box to include diagnostics.
+        screenshot: True when the person ticked the box to attach a screenshot.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
     diagnostics: bool
     screenshot: bool
     extra: dict[str, Any] = field(default_factory=dict)
@@ -240,6 +315,17 @@ class ReportConsent:
 
 @dataclass(frozen=True)
 class ScreenshotPart:
+    """One screenshot, as the app made it.
+
+    Attributes:
+        name: A file name for the screenshot.
+        mime_type: The media type of the image, such as image/jpeg.
+        base64: The image bytes, base64 encoded.
+        width: The width of the image in pixels.
+        height: The height of the image in pixels.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
     name: str
     mime_type: str
     base64: str
@@ -274,6 +360,19 @@ class ScreenshotPart:
 
 @dataclass(frozen=True)
 class AttachmentUpload:
+    """A screenshot or diagnostics sent on its own, after the report it belongs to.
+
+    Attributes:
+        idempotency_key: Chosen once per attachment on the device. A repeat of the same key is answered with the id already given and stores nothing.
+        report_key: The idempotency key of the report this belongs to.
+        app: The app id, the same as in the report this belongs to.
+        kind: Whether this attachment holds a screenshot or diagnostics.
+        schema_version: The contract version the sender speaks.
+        screenshot: The screenshot, when the kind is screenshot.
+        diagnostics: The diagnostics, when the kind is diagnostics. Opaque and per app.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
     idempotency_key: str
     report_key: str
     app: str
@@ -314,6 +413,14 @@ class AttachmentUpload:
 
 @dataclass(frozen=True)
 class AcceptedReply:
+    """The server's answer when it has stored a report or an attachment. A reply counts as accepted only when it is a 2xx whose JSON body has a non-empty string id.
+
+    Attributes:
+        id: The server's id for what it stored.
+        duplicate: True when the server already had this idempotency key and has answered with the id it gave before.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
     id: str
     duplicate: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
@@ -337,6 +444,14 @@ class AcceptedReply:
 
 @dataclass(frozen=True)
 class RefusalReply:
+    """The server's final no. A 4xx counts as a refusal only when its body is JSON with a string refused field and its status is not one of the statuses the protocol says are never final.
+
+    Attributes:
+        refused: A short reason the server cannot accept it.
+        detail: More detail for a person or a log. Optional.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
     refused: str
     detail: Optional[str] = None
     extra: dict[str, Any] = field(default_factory=dict)
@@ -361,6 +476,16 @@ class RefusalReply:
 
 @dataclass(frozen=True)
 class StatusReply:
+    """The server's answer when a client asks how a stored report is getting on.
+
+    Attributes:
+        status: How the report is getting on.
+        issue_url: The address of the public issue, once there is one.
+        issue_number: The number of the public issue on GitHub.
+        shipped_in: A version number, with or without a leading v.
+        extra: Fields the contract does not know yet. They are kept, so a newer sender's data is not lost.
+    """
+
     status: ReceiptStatus
     issue_url: Optional[str] = None
     issue_number: Optional[int] = None
@@ -391,25 +516,47 @@ class StatusReply:
         return result
 
 
+#: The pattern `idempotencyKey` must match in a `Report`.
 REPORT_IDEMPOTENCY_KEY_PATTERN = "^[A-Za-z0-9._-]{1,128}$"
+#: The pattern `app` must match in a `Report`.
 REPORT_APP_PATTERN = "^[a-z0-9][a-z0-9-]{0,62}$"
+#: The most characters `appVersion` may have in a `Report`.
 REPORT_APP_VERSION_MAX_LENGTH = 64
+#: The fewest characters `appVersion` may have in a `Report`.
 REPORT_APP_VERSION_MIN_LENGTH = 1
+#: The most characters `build` may have in a `Report`.
 REPORT_BUILD_MAX_LENGTH = 64
+#: The most characters `osVersion` may have in a `Report`.
 REPORT_OS_VERSION_MAX_LENGTH = 64
+#: The most characters `installId` may have in a `Report`.
 REPORT_INSTALL_ID_MAX_LENGTH = 64
+#: The pattern `reportedAt` must match in a `Report`.
 REPORT_REPORTED_AT_PATTERN = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+#: The most characters `note` may have in a `Report`.
 REPORT_NOTE_MAX_LENGTH = 4000
+#: The most characters `email` may have in a `Report`.
 REPORT_EMAIL_MAX_LENGTH = 254
+#: The most characters `exception` may have in a `Report`.
 REPORT_EXCEPTION_MAX_LENGTH = 200
+#: The most characters `stackTrace` may have in a `Report`.
 REPORT_STACK_TRACE_MAX_LENGTH = 100000
+#: The most items `screenshots` may hold in a `Report`.
 REPORT_SCREENSHOTS_MAX_ITEMS = 3
+#: The most characters `kind` may have in a `ReportItem`.
 REPORT_ITEM_KIND_MAX_LENGTH = 64
+#: The most characters `id` may have in a `ReportItem`.
 REPORT_ITEM_ID_MAX_LENGTH = 200
+#: The most characters `title` may have in a `ReportItem`.
 REPORT_ITEM_TITLE_MAX_LENGTH = 200
+#: The most characters `name` may have in a `ScreenshotPart`.
 SCREENSHOT_PART_NAME_MAX_LENGTH = 200
+#: The most characters `mimeType` may have in a `ScreenshotPart`.
 SCREENSHOT_PART_MIME_TYPE_MAX_LENGTH = 100
+#: The pattern `idempotencyKey` must match in a `AttachmentUpload`.
 ATTACHMENT_UPLOAD_IDEMPOTENCY_KEY_PATTERN = "^[A-Za-z0-9._-]{1,128}$"
+#: The pattern `reportKey` must match in a `AttachmentUpload`.
 ATTACHMENT_UPLOAD_REPORT_KEY_PATTERN = "^[A-Za-z0-9._-]{1,128}$"
+#: The pattern `app` must match in a `AttachmentUpload`.
 ATTACHMENT_UPLOAD_APP_PATTERN = "^[a-z0-9][a-z0-9-]{0,62}$"
+#: The fewest characters `id` may have in a `AcceptedReply`.
 ACCEPTED_REPLY_ID_MIN_LENGTH = 1
