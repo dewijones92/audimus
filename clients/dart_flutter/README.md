@@ -29,6 +29,10 @@ The package depends on `audimus` and on Flutter, and on nothing else. It does no
 bring a package for finding a directory or opening a link, so your app passes a
 function for each.
 
+Customising the setup uses types from the kit itself, such as `AudimusStrings`,
+`CrashChoice`, `ReportPlatform`, `AudimusStore` and `SendFunction`. To name them,
+add `audimus` to your own dependencies and import `package:audimus/audimus.dart`.
+
 ## Add it
 
 Wrap `main` in `runAudimusGuarded`, start the runtime with your app's identity,

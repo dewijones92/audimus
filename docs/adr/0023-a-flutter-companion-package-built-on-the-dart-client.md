@@ -18,8 +18,7 @@ One app had already written that glue. It was the starting point for this
 package, and what it does that is not specific to that app was kept.
 
 The repository owner asked for the package, to be built from that glue, with
-everything app-specific turned into a parameter or a builder, and without being
-published, committed or pushed yet.
+everything app-specific turned into a parameter or a builder.
 
 ## Decision
 
@@ -79,7 +78,7 @@ published, committed or pushed yet.
   run. The Flutter version is the one the other jobs use.
 - A release follows [ADR 13](0013-publish-the-dart-client-to-pub-dev.md): bump
   `version`, add the changelog entry, run the checks and the dry run, publish by
-  hand, tag the commit. This package has not been published.
+  hand, tag the commit.
 
 ## Consequences
 
