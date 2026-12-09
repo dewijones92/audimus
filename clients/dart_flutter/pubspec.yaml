@@ -1,0 +1,23 @@
+name: audimus_flutter
+description: Flutter companion to the audimus feedback kit, with a feedback sheet, crash capture, an offline outbox and a settings row that an app adds in a few lines.
+version: 0.1.0
+repository: https://github.com/dewijones92/audimus/tree/main/clients/dart_flutter
+issue_tracker: https://github.com/dewijones92/audimus/issues
+topics:
+  - feedback
+  - crash-reporting
+  - offline-first
+  - flutter
+
+environment:
+  sdk: ^3.7.0
+  flutter: ">=3.29.0"
+
+dependencies:
+  audimus: ^0.2.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

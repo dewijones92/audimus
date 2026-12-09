@@ -89,6 +89,46 @@ jobs:
       - name: Test
         run: dart test
 
+  dart-flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: clients/dart_flutter
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@f2c4f6686ca8e8d6e6d0f28410eeef506ed66aff # v2.18.0
+        with:
+          flutter-version: 3.41.9
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyse
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - name: Test the web store in a browser
+        run: flutter test --platform chrome test/store_web_test.dart
+
+      - name: Resolve the example's dependencies
+        working-directory: clients/dart_flutter/example
+        run: flutter pub get
+
+      - name: Analyse the example
+        working-directory: clients/dart_flutter/example
+        run: flutter analyze --fatal-infos
+
+      - name: Publish dry run
+        run: flutter pub publish --dry-run
+
   pana:
     runs-on: ubuntu-latest
     timeout-minutes: 20

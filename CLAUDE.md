@@ -172,11 +172,19 @@ python3 tools/gen/generate.py --check
 python3 tools/gen/lint.py
 cd clients/dart && dart format --output=none --set-exit-if-changed . && dart analyze --fatal-infos && dart test
 cd clients/dart && dart run example/main.dart < /dev/null
+cd clients/dart_flutter && flutter analyze --fatal-infos && flutter test
 ```
+
+`clients/dart_flutter` is the Flutter companion (`audimus_flutter`, ADR 23). It
+depends on the published `audimus`, so to try it against kit changes that are not
+released, put a `pubspec_overrides.yaml` with a path override to `../dart` next to
+its `pubspec.yaml`. That file is gitignored and left out of the published archive.
 
 CI runs the same, and also `dart pub publish --dry-run`, a pana score check
 (`tools/ci/pana_score.py`), the Dart tests on the minimum SDK, `tsc` over
-`clients/ts` and `kotlinc` over `clients/kotlin`. Format is `dart format` at its
+`clients/ts` and `kotlinc` over `clients/kotlin`. The `dart-flutter` job analyses
+and tests `clients/dart_flutter` (the web store in Chrome as well), analyses its
+example and runs `flutter pub publish --dry-run`. Format is `dart format` at its
 default 80 columns; keep reformatting out of feature commits. Set
 `AUDIMUS_FORBIDDEN_TERMS` when running the lint: with it empty the scan is
 skipped and the lint says so loudly, and with `AUDIMUS_REQUIRE_FORBIDDEN_TERMS`

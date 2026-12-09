@@ -1,5 +1,8 @@
 .dart_tool/
 pubspec.lock
+pubspec_overrides.yaml
+.flutter-plugins
+.flutter-plugins-dependencies
 node_modules/
 __pycache__/
 *.pyc

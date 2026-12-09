@@ -31,6 +31,10 @@ The pieces:
 - **A Dart client** in `clients/dart/`: pure Dart, no platform code. It writes
   notes to disk first and keeps each one until the server accepts it or refuses
   it for good.
+- **A Flutter companion** in `clients/dart_flutter/`: the feedback sheet and
+  button, a settings row, screenshots, crash capture with an ask-once choice, a
+  file store and a web store, and the background sending, all built on the Dart
+  client. An app adds it in a few lines and keeps its own look through builders.
 
 Your app brings its own storage and its own way of making a web request, and
 passes both in. That keeps the client easy to test and easy to use anywhere
@@ -71,7 +75,7 @@ they sent: still being checked, public, shipped, or closed.
 
 ## Working on it
 
-You need Python 3 and the Dart SDK.
+You need Python 3 and the Dart SDK, and the Flutter SDK for `clients/dart_flutter`.
 
 ```sh
 python3 tools/gen/generate.py            # regenerate from the contract
@@ -81,6 +85,10 @@ python3 tools/gen/lint.py                # wording and repository lint
 cd clients/dart
 dart pub get
 dart test
+
+cd ../dart_flutter
+flutter pub get
+flutter test
 ```
 
 The shared test vectors and scenarios in `contract/conformance/` are how a client

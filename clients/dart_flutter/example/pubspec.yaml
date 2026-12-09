@@ -1,0 +1,19 @@
+name: audimus_flutter_example
+description: A small app that adds the Audimus feedback sheet with audimus_flutter.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.7.0
+  flutter: ">=3.29.0"
+
+dependencies:
+  audimus_flutter:
+    path: ..
+  flutter:
+    sdk: flutter
+  path_provider: ^2.1.5
+  url_launcher: ^6.3.1
+
+flutter:
+  uses-material-design: true

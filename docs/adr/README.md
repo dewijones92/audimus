@@ -28,3 +28,4 @@ same change as the code (see `CLAUDE.md`).
 | 20 | [The endpoint rule, and what a client does with no usable endpoint](0020-the-endpoint-rule-and-not-configured.md) | Accepted |
 | 21 | [Attachments have byte limits, applied when they are saved](0021-attachment-byte-limits.md) | Accepted |
 | 22 | [Withdrawing a waiting note, and keeping a refused one](0022-withdrawing-a-note-and-keeping-a-refused-one.md) | Accepted |
+| 23 | [A Flutter companion package built on the Dart client](0023-a-flutter-companion-package-built-on-the-dart-client.md) | Proposed |
