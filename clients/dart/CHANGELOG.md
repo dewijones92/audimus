@@ -5,8 +5,10 @@ version is 0 that is allowed, and the list below says what to change in your app
 Read it before you upgrade. A store written by 0.1.0 is moved to the new layout
 the first time the new client opens it, and a move that is interrupted or fails
 is tried again at the next start rather than given up on (see "Storage"). The
-move can still drop a receipt that was already unreadable, and that is the only
-thing it throws away. A store that has been moved cannot be read by 0.1.0.
+move can still drop a receipt that was already unreadable, an old record that a
+new-layout record already supersedes (or whose note was already delivered), and
+a body left with no entry by an interrupted write. It throws away nothing else.
+A store that has been moved cannot be read by 0.1.0.
 
 ### Breaking changes and how to migrate
 
@@ -93,8 +95,9 @@ thing it throws away. A store that has been moved cannot be read by 0.1.0.
 - **Switching the crash choice from `always` drops waiting automatic reports.**
   `setCrashChoice` deletes automatic reports still in the outbox when the choice
   is not `always`, and a pass checks the choice again before it sends one and
-  once more after it has claimed the entry, so a report queued under `always`
-  cannot go out after `never`, even if the choice changes while the pass runs.
+  once more after it has claimed the entry, so a report queued under `always` is
+  not started after `never`. A request that has already started cannot be
+  stopped.
 - **Receipt refresh has a budget.** `refreshReceipts` stops after two failures in
   a row, when offline, and when the pass budget (480 seconds) runs out. It asks
   about only the receipts that are still open, and 50 at a time in one request
@@ -115,7 +118,9 @@ thing it throws away. A store that has been moved cannot be read by 0.1.0.
 
 - `withdraw(key)` takes back a waiting note. It removes the attachments first and
   the note last, and a pass that had already listed them does not send the
-  attachments of a note withdrawn in the meantime.
+  attachments of a note withdrawn in the meantime. A note the same pass
+  delivered keeps its attachments even if its receipt is dismissed during the
+  pass.
 - `afterSubmit(submitted, drained)` chooses `sheetThanks`, `sheetSaved`,
   `sheetSavedOffline` or `sheetSavedNotConfigured` and gives the receipt line.
 - `changes`, a stream that fires when the outbox or the receipts change, and

@@ -130,6 +130,7 @@ final class Drainer {
     );
     final inSnapshot = <String>{for (final entry in snapshot) entry.key};
     final present = <String>{...inSnapshot};
+    final deliveredThisPass = <String>{};
     var accepted = 0;
     var refused = 0;
     var retryLater = 0;
@@ -154,12 +155,14 @@ final class Drainer {
           _onChange();
           continue;
         }
-        if (parentReceipt == null && inSnapshot.contains(parent)) {
+        if (parentReceipt == null &&
+            inSnapshot.contains(parent) &&
+            !deliveredThisPass.contains(parent)) {
           await _outbox.removeUnclaimed(entry.key);
           present.remove(entry.key);
           _log.add(
-            'dropped ${entry.key}: its report is no longer waiting and has '
-            'no receipt',
+            'dropped ${entry.key}: its report was withdrawn and has no '
+            'receipt',
           );
           _onChange();
           continue;
@@ -209,6 +212,7 @@ final class Drainer {
         switch (outcome) {
           case Accepted(:final reportId):
             if (entry.isNote) {
+              deliveredThisPass.add(entry.key);
               await _receipts.upsert(
                 Receipt(
                   key: entry.key,

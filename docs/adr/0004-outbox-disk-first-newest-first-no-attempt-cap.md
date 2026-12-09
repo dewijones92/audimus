@@ -34,10 +34,11 @@ and a flat battery from tight loops.
   `DrainStop.notConfigured`, sends nothing and counts no attempt. An automatic
   report is checked against the crash choice again just before it is sent, and
   once more after it has been claimed, and is dropped unsent unless the choice is
-  still always (ADR 7). The second check closes the gap in which the choice
+  still always (ADR 7). The second check narrows the window in which the choice
   changes after the first read and `setCrashChoice` has to skip the claimed
-  entry. An entry whose
-  body is missing from the store is dropped with a log line.
+  entry, so an automatic report is not started after `never`. It cannot stop a
+  request that has already started. An entry whose body is missing from the
+  store is dropped with a log line.
 - There is no attempt cap. Backoff is 30 seconds doubled each failure, capped at
   six hours, and a `Retry-After` longer than that wins.
 - An offline try is counted separately, sets no backoff and ends the pass at
@@ -45,8 +46,11 @@ and a flat battery from tight loops.
   budget. Only the background trigger respects the backoff time; the launch, tap,
   network-restored and after-send triggers always get a try.
 - A refused note drops its attachments. An attachment whose parent is refused is
-  dropped without a request. An orphan attachment with no receipt is still sent.
-  The refused note's receipt keeps the person's words and the server's reason,
+  dropped without a request. An attachment whose note was in the pass's list and
+  is gone with no receipt is dropped as a withdrawn note's, unless that note was
+  delivered earlier in the same pass, because a delivered note's receipt can be
+  dismissed or pruned during the pass. An attachment whose note was never in the
+  pass's list, such as one delivered by an earlier pass, is sent. The refused note's receipt keeps the person's words and the server's reason,
   cut to 500 characters, so the app can show both (ADR 22).
 - Each entry is kept as a small metadata record and a separate body, so a pass
   reads only the metadata and one body at a time (ADR 17).

@@ -35,5 +35,6 @@ the point of a community-minded kit. Some notes still should not be public.
 - The wording is honest: what the sheet says is what happens.
 - `trustedDevice` is only a hint to the interface. Whether a note may stay off
   GitHub must be decided by the server, which can check who is asking. The
-  client cannot enforce it. The dev server (ADR 16) holds the three kinds of
-  private report, whatever status it is told to report.
+  client cannot enforce it. The dev server (ADR 16) never gives a private report
+  an issue link in any status: when it is told `live` or `shipped` it answers
+  held, and `closed` stays closed.

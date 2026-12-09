@@ -21,7 +21,8 @@ acceptable.
   cannot be read, `sendCrashAutomatically` sends nothing and logs why. Switching
   to never deletes automatic reports still waiting in the outbox, and a pass
   drops an automatic report unsent unless the choice is still always, so a
-  report queued under always cannot go out after the person has said never.
+  report queued under always is not started after the person has said never. A
+  request that has already started cannot be stopped.
 - A crash sheet opens with the prefilled wording in the note. It cannot be sent
   until the person has changed that wording, because a note that only repeats the
   prefill tells the app nothing the automatic route would not.

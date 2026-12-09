@@ -1167,10 +1167,43 @@ void main() {
       expect(rig.outboxKeys, isEmpty);
       expect(
         rig.client.log.lines().any(
-          (line) => line.contains('no longer waiting'),
+          (line) => line.contains('was withdrawn and has no receipt'),
         ),
         isTrue,
       );
+    });
+
+    test('a delivered note whose receipt is dismissed mid pass still sends '
+        'its attachments', () async {
+      final rig = _Rig();
+      await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Oldest'),
+      );
+      rig.clock.advance(const Duration(seconds: 1));
+      await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Middle'),
+      );
+      rig.clock.advance(const Duration(seconds: 1));
+      final newest = await rig.client.submit(
+        (await rig.client.openSheet()).withNote('Newest').withScreenshot(true),
+        screenshots: [testScreenshot(1)],
+      );
+      var requests = 0;
+      rig.server.onRequest = (_) {
+        requests++;
+        if (requests == 2) {
+          rig.server.duringRequest = (_) async {
+            await rig.client.dismissReceipt(newest.key);
+          };
+        }
+      };
+
+      await rig.client.drain(DrainTrigger.tap);
+
+      expect(await rig.client.receipts(), hasLength(2));
+      expect(rig.server.reports.keys, contains(newest.key));
+      expect(rig.server.attachments.keys, ['${newest.key}.s1']);
+      expect(rig.outboxKeys, isEmpty);
     });
 
     test(
