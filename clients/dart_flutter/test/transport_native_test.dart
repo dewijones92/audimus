@@ -1,6 +1,7 @@
 @TestOn('vm')
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -102,6 +103,40 @@ void main() {
     expect(response.body, contains('refused'));
   });
 
+  test('a redirected POST is returned, not sent on to another path', () async {
+    final (server, seen) = await _serve((request, body) async {
+      if (request.uri.path == '/v1/reports') {
+        request.response
+          ..statusCode = 303
+          ..headers.set('location', '/elsewhere');
+      }
+      await request.response.close();
+    });
+
+    final response = await sendAudimusRequest(
+      _request(server, body: utf8.encode('{"a":1}')),
+    );
+
+    expect(response.status, 303);
+    expect(seen.map((request) => request.path), ['/v1/reports']);
+  });
+
+  test('a redirected GET is returned, not followed', () async {
+    final (server, seen) = await _serve((request, body) async {
+      if (request.uri.path == '/v1/reports') {
+        request.response
+          ..statusCode = 307
+          ..headers.set('location', '/elsewhere');
+      }
+      await request.response.close();
+    });
+
+    final response = await sendAudimusRequest(_request(server, method: 'GET'));
+
+    expect(response.status, 307);
+    expect(seen.map((request) => request.path), ['/v1/reports']);
+  });
+
   test('a connection that cannot be made reads as offline', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final request = _request(server);
@@ -120,7 +155,7 @@ void main() {
       sendAudimusRequest(
         _request(server, timeout: const Duration(milliseconds: 200)),
       ),
-      throwsA(isA<Exception>()),
+      throwsA(isA<TimeoutException>()),
     );
   });
 

@@ -40,6 +40,7 @@ Future<void> showAudimusSheet(
     return;
   }
   runtime.sheetOpen = true;
+  var presented = false;
   try {
     final screenshot = await runtime.screenshot();
     final state = await runtime.client.openSheet(
@@ -53,6 +54,7 @@ Future<void> showAudimusSheet(
       return;
     }
     final shownRoute = route ?? runtime.routeOf?.call(context);
+    presented = true;
     await presentation.sheet(
       context,
       (sheetContext) => AudimusSheet(
@@ -68,7 +70,7 @@ Future<void> showAudimusSheet(
     );
   } finally {
     runtime.sheetOpen = false;
-    if (crash != null) {
+    if (crash != null && presented) {
       await runtime.resolveCrashPrompt(crash);
     }
   }

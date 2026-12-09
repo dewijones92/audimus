@@ -1,5 +1,7 @@
 import 'package:audimus/audimus.dart';
 import 'package:audimus_flutter/audimus_flutter.dart';
+import 'package:audimus_flutter/src/pending_crash_store.dart'
+    show pendingCrashStackMaxLength, pendingCrashStorageKey;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

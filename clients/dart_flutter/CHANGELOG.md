@@ -1,6 +1,6 @@
 ## 0.1.0
 
-The first release. It has not been published yet.
+The first release.
 
 - A feedback sheet, `showAudimusSheet`, with `AudimusButton`,
   `AudimusItemTarget` and `AudimusSettingsSection` to open it and to show what

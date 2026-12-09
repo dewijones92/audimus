@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:audimus/audimus.dart';
 import 'package:audimus_flutter/audimus_flutter.dart';
+import 'package:audimus_flutter/src/store_location.dart'
+    show defaultAudimusStoreName;
 import 'package:audimus_flutter/src/store_native.dart'
     show
         FileAudimusStore,

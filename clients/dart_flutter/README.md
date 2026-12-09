@@ -126,8 +126,29 @@ The example in `example/` is a complete app. It needs the platform folders that
   keep-private tick on a trusted device, the opt-in ticks for diagnostics and
   screenshots, the ask-once crash question and what is shown after sending. See
   "Before you ship" in the kit's README for what each is for.
-- **A crash's stack trace goes only into the diagnostics attachment**, and only
-  if the person ticks it. It is never put in the note.
+- **A crash's stack trace goes into the private report, not the public note.**
+  When crash reports are on (the choice is "always", or the person answers yes in
+  the crash sheet), the stack trace is in the private report that is sent, and
+  private reports are never public. In a feedback sheet it goes into the
+  diagnostics attachment only if the person ticks diagnostics, and it is never
+  put in the note. Choosing "never" also deletes a crash kept for the next start.
+- **Reconnection is detected differently on each platform.** The web listens for
+  the browser's `online` event. Native platforms have no such event, so a send
+  that stopped for lack of a connection is retried on the slow poll (every 60
+  seconds by default, `pollInterval`), which first checks that the endpoint's
+  host resolves. Every platform also sends when the app returns to the front.
+- **On the web, waiting notes live in IndexedDB.** If the browser cannot open it,
+  the store falls back to memory and logs it, and what is waiting does not
+  survive a reload.
+- **Everything your app prints inside the guarded zone, with `print` or
+  `debugPrint`, is copied into the diagnostics log.** The log leaves the device
+  only when the person ticks diagnostics, so keep personal data out of what you
+  print.
+- **On the web, the endpoint must allow cross-origin requests (CORS)** from your
+  app's origin and answer the preflight request. Otherwise the browser blocks
+  every send.
+- **Redirects are not followed**, so a report is never sent on to another host.
+  Point the endpoint at its final address.
 
 ## What `AudimusSetup` takes
 
@@ -190,6 +211,7 @@ use the Material default.
 | `showAudimusReceipts`, `AudimusReceiptList` | The list of what was sent and how it is getting on. |
 | `audimusStatusLine` | The one-line status for a settings row of your own. |
 | `AudimusPresentation`, `AudimusTone` | The builders for the look, and the tones they are told. |
+| `AudimusSheetPresenter`, `AudimusHeaderBuilder`, `AudimusCardBuilder`, `AudimusButtonBuilder`, `AudimusRowBuilder` | The types of the builders in `AudimusPresentation`. |
 | `openAudimusStore` | The file store or the IndexedDB store, by platform. |
 | `sendAudimusRequest`, `audimusGzip` | The request sender and the gzip encoder, by platform. |
 | `audimusLooksOnline`, `listenForAudimusOnline` | The connectivity check and the online listener, by platform. |
@@ -199,6 +221,13 @@ use the Material default.
 | `buildAudimusDiagnostics` | Builds the diagnostics object. |
 | `captureBoundaryScreenshot` | Captures a repaint boundary as a png. |
 | `audimusPlatform` | Maps the target platform to the kit's `ReportPlatform`. |
+| `AudimusStarter`, `AudimusDirectoryResolver` | The types of the function `runAudimusGuarded` gives you and of `nativeDirectory`. |
+| `AudimusUrlOpener`, `AudimusRouteReader`, `AudimusCrashChoiceListener`, `AudimusDiagnosticsBuilder` | The types of the callbacks `AudimusSetup` and `AudimusRuntime` take. |
+| `AudimusOnlineProbe`, `AudimusOnlineListener`, `AudimusScreenshotCapturer` | The types of the connectivity and screenshot functions `AudimusRuntime` takes. |
+| `CrashSink`, `CrashHandlerRestore` | The types `CrashCapture` and `installCrashHandlers` use. |
+
+Nothing else in `lib/src` is public. The package's own tests import those files
+directly.
 
 ## Developing this package
 

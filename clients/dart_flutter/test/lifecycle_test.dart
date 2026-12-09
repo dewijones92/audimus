@@ -1,5 +1,6 @@
 import 'package:audimus/audimus.dart';
 import 'package:audimus_flutter/audimus_flutter.dart';
+import 'package:audimus_flutter/src/sheet.dart' show AudimusKeys;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 

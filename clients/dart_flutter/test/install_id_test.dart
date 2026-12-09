@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:audimus/audimus.dart';
 import 'package:audimus_flutter/audimus_flutter.dart';
+import 'package:audimus_flutter/src/install_id.dart'
+    show installIdLength, installIdStorageKey;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/test_world.dart';

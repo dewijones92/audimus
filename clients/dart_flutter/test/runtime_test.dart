@@ -351,13 +351,29 @@ void main() {
       expect(world.runtime.status.value.crashChoice, CrashChoice.always);
     });
 
-    test('no saves the choice and sends nothing', () async {
+    test('no saves the choice, sends nothing and forgets the crash', () async {
       final world = AudimusTestWorld();
+      await world.runtime.handleCrash(_crash);
+      expect(await world.pending.read(), isNotNull);
 
       await world.runtime.answerCrashQuestion(CrashChoice.never, crash: _crash);
 
       expect(await world.client.crashChoice(), CrashChoice.never);
       expect(world.requests, isEmpty);
+      expect(await world.pending.read(), isNull);
+      expect(world.runtime.crashPrompt.value, isNull);
+    });
+
+    test('never from settings forgets a crash and the prompt', () async {
+      final world = AudimusTestWorld();
+      await world.pending.write(_crash);
+      world.runtime.crashPrompt.value = _crash;
+
+      await world.runtime.answerCrashQuestion(CrashChoice.never);
+
+      expect(await world.client.crashChoice(), CrashChoice.never);
+      expect(await world.pending.read(), isNull);
+      expect(world.runtime.crashPrompt.value, isNull);
     });
 
     test('with no crash it only saves the choice', () async {
@@ -371,9 +387,11 @@ void main() {
     });
 
     test(
-      'a choice that cannot be saved sends nothing and keeps nothing',
+      'a choice that cannot be saved sends nothing and keeps the crash',
       () async {
-        final world = AudimusTestWorld()..failSaves = true;
+        final world = AudimusTestWorld();
+        await world.pending.write(_crash);
+        world.failSaves = true;
 
         await world.runtime.answerCrashQuestion(
           CrashChoice.always,
@@ -381,7 +399,7 @@ void main() {
         );
 
         expect(world.requests, isEmpty);
-        expect(await world.pending.read(), isNull);
+        expect(await world.pending.read(), isNotNull);
         expect(
           world.client.log.lines().any(
             (l) => l.contains('crash choice not saved'),

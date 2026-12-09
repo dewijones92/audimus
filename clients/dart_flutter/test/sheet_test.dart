@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audimus/audimus.dart';
 import 'package:audimus_flutter/audimus_flutter.dart';
+import 'package:audimus_flutter/src/sheet.dart' show AudimusKeys;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 
@@ -532,6 +533,35 @@ void main() {
       expect(world.requests, isEmpty);
       expect(find.text(_strings(world).askOnceThanksNo), findsOneWidget);
       expect(_canSend(tester), isTrue);
+    });
+
+    testWidgets('a sheet that never opens leaves the crash waiting', (
+      tester,
+    ) async {
+      final world = AudimusTestWorld();
+      late BuildContext gone;
+      await tester.pumpWidget(
+        world.host(
+          home: (context) {
+            gone = context;
+            return const SizedBox();
+          },
+        ),
+      );
+      await tester.pumpWidget(const SizedBox());
+      await world.runtime.handleCrash(_crash);
+
+      await showAudimusSheet(
+        gone,
+        world.runtime,
+        entryPoint: EntryPoint.crash,
+        crash: _crash,
+        presentation: world.presentation,
+      );
+
+      expect(world.runtime.crashPrompt.value, same(_crash));
+      expect((await world.pending.read())!.errorType, 'StateError');
+      expect(world.runtime.sheetOpen, isFalse);
     });
 
     testWidgets('closing the sheet clears the waiting crash prompt', (

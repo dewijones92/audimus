@@ -23,6 +23,7 @@ Future<TransportResponse> _exchange(
   TransportRequest request,
 ) async {
   final outgoing = await client.openUrl(request.method, request.url);
+  outgoing.followRedirects = false;
   for (final header in request.headers.entries) {
     outgoing.headers.set(header.key, header.value);
   }

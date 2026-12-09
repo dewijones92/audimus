@@ -1,5 +1,7 @@
 import 'package:audimus/audimus.dart';
 import 'package:audimus_flutter/audimus_flutter.dart';
+import 'package:audimus_flutter/src/diagnostics.dart'
+    show audimusDiagnosticsSchema;
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, Object?> _build({

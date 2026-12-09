@@ -37,6 +37,7 @@ Future<TransportResponse> sendAudimusRequest(TransportRequest request) async {
   final init =
       JSObject()
         ..setProperty('method'.toJS, request.method.toJS)
+        ..setProperty('redirect'.toJS, 'manual'.toJS)
         ..setProperty('headers'.toJS, headers);
   if (request.body.isNotEmpty) {
     init.setProperty('body'.toJS, Uint8List.fromList(request.body).toJS);

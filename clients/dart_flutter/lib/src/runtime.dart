@@ -236,12 +236,24 @@ class AudimusRuntime {
     } on Object catch (error) {
       client.log.add('crash choice not saved: ${error.runtimeType}');
     }
+    if (choice == CrashChoice.never) {
+      await _forgetPendingCrash();
+    }
     if (choice == CrashChoice.always && crash != null) {
       if (await _sendCrash(crash, keepIfNotSaved: false)) {
         await pendingCrashes.clear();
       }
     }
     await refresh();
+  }
+
+  Future<void> _forgetPendingCrash() async {
+    crashPrompt.value = null;
+    try {
+      await pendingCrashes.clear();
+    } on Object catch (error) {
+      client.log.add('pending crash not cleared: ${error.runtimeType}');
+    }
   }
 
   Future<bool> _sendCrash(CrashInfo crash, {bool keepIfNotSaved = true}) async {
@@ -258,7 +270,11 @@ class AudimusRuntime {
   }
 
   Future<void> resolveCrashPrompt(CrashInfo shown) async {
-    if (crashPrompt.value != shown) {
+    final current = crashPrompt.value;
+    if (current == null) {
+      return;
+    }
+    if (current != shown) {
       client.log.add('crash prompt kept: a newer crash arrived while open');
       return;
     }

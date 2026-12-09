@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:audimus/audimus.dart';
 import 'package:audimus_flutter/audimus_flutter.dart';
+import 'package:audimus_flutter/src/crash_capture.dart'
+    show crashSignature, defaultBenignLibraries, isBenignError;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 

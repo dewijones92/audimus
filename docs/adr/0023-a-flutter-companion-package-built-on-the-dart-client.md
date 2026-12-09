@@ -1,6 +1,6 @@
 # 23. A Flutter companion package built on the Dart client
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 
 ## Context
@@ -36,12 +36,17 @@ published, committed or pushed yet.
   written through a temporary file and a rename, or IndexedDB through
   `dart:js_interop`), the request sender (`HttpClient` or `fetch`) and the
   connectivity check. If IndexedDB cannot be opened, the web store falls back to
-  the kit's `MemoryStore` and logs it.
+  the kit's `MemoryStore` and logs it. Neither request sender follows a redirect
+  (`followRedirects` off, `redirect: 'manual'`), so a report is never sent on to
+  another host; a redirect reads as a failed attempt and the note is kept.
 - The package asks for nothing the app has to give it a package for. The app
   passes a directory resolver for the file store, a function that opens a link, a
   function that names the current route and a function that adds its own
   diagnostics. The package depends on no routing, state management, link
   opening, path lookup or device information package.
+- `lib/audimus_flutter.dart` exports a fixed list of names with `show`: the API
+  in the README, and the callback types it uses. Everything else in `lib/src` is
+  internal, and the package's own tests import it from there.
 - All wording comes from the kit's `AudimusStrings`. The package contains none.
 - The look is the app's to set. `AudimusPresentation` holds a presenter for the
   sheet and builders for a header, a card, a button and a row, each told a tone
@@ -51,8 +56,13 @@ published, committed or pushed yet.
   id and the crash kept for the next start), so they cannot meet the kit's keys.
 - The crash flow keeps the rules of [ADR 7](0007-crash-reports-are-sent-only-after-an-ask-once-choice.md).
   With no choice, the crash is kept on the device and the person is asked, on the
-  next start if need be. The stack trace goes only into diagnostics, never into
-  the sheet state or the note.
+  next start if need be, and choosing never deletes the kept crash and resets the
+  prompt. When crash reports are on (always, or yes in the crash sheet) the stack
+  trace goes into the private report that `sendCrashAutomatically` saves, and
+  private reports are never public (ADR 6). In a sheet it goes into the
+  diagnostics attachment only when the person ticks diagnostics, never into the
+  sheet state or the note. A crash prompt is resolved only once its sheet was
+  shown.
 - An entry point is hidden, and does nothing, when there is no runtime. Start-up
   returns no runtime for an empty endpoint, so an app can ship the code and turn
   the feature on with a build setting.
@@ -63,7 +73,8 @@ published, committed or pushed yet.
   diagnostics.
 - The hand-written code carries no comments, as in the kit. The package has an
   example and a README.
-- CI has a `dart-flutter` job that analyses with `--fatal-infos`, runs the tests
+- CI has a `dart-flutter` job that checks formatting, analyses with
+  `--fatal-infos`, runs the tests
   (the web store also in Chrome), analyses the example and runs a publish dry
   run. The Flutter version is the one the other jobs use.
 - A release follows [ADR 13](0013-publish-the-dart-client-to-pub-dev.md): bump
